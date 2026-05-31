@@ -92,3 +92,54 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     </section>
   );
 }
+
+function Scorecard({ sc }: { sc: any }) {
+  const b = sc.breakdown;
+  const verdictColor =
+    sc.verdict === "trainable" ? "text-gold bg-gold/15 border-gold/40" :
+    sc.verdict === "promising" ? "text-primary bg-primary/15 border-primary/40" :
+    sc.verdict === "needs_more_time" ? "text-amber-500 bg-amber-500/15 border-amber-500/40" :
+    "text-destructive bg-destructive/15 border-destructive/40";
+  const verdictLabel = ({
+    trainable: "TRAINABLE — Hire",
+    promising: "PROMISING — Keep watching",
+    needs_more_time: "NEEDS MORE TIME",
+    not_a_fit: "NOT A FIT",
+  } as const)[sc.verdict as keyof any] ?? sc.verdict;
+
+  const rows = [
+    { label: "Follow-up discipline", note: `${b.followUp.called}/${b.followUp.totalDrops} leads called · ${b.followUp.fastRate}% under 4min`, ...b.followUp },
+    { label: "Consistency", note: `${b.consistency.completedDays}/${b.consistency.totalDays} days · ${b.consistency.padsFiled} PAD reports`, ...b.consistency },
+    { label: "Effort & volume", note: `${b.effort.uploads} uploads · ${b.effort.drops} leads handled`, ...b.effort },
+    { label: "Knowledge (quizzes)", note: `${b.knowledge.quizzesTaken} quizzes · avg ${b.knowledge.avgQuiz}/100`, ...b.knowledge },
+    { label: "Self-awareness", note: b.selfReview.submitted ? "Final self-review submitted" : "Not submitted", ...b.selfReview },
+  ];
+
+  return (
+    <Card className="space-y-4 border-primary/30 bg-gradient-to-br from-primary/5 to-transparent p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Final Scorecard (15-day)</p>
+          <p className="display text-5xl">{sc.total}<span className="text-base text-muted-foreground">/100</span></p>
+          <p className="mt-1 text-xs text-muted-foreground">Weighted for effort, follow-up & discipline — not IQ.</p>
+        </div>
+        <span className={`rounded border px-3 py-1 text-xs font-semibold tracking-wide ${verdictColor}`}>{verdictLabel}</span>
+      </div>
+      <div className="space-y-2">
+        {rows.map((r) => (
+          <div key={r.label}>
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium">{r.label}</span>
+              <span className="text-muted-foreground">{r.score}/{r.max}</span>
+            </div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded bg-muted">
+              <div className="h-full bg-primary" style={{ width: `${Math.min(100, (r.score / r.max) * 100)}%` }} />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">{r.note}</p>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
