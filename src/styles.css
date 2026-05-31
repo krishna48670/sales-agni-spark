@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* SAP — Sales Agni Pariksha
- * Dark "trial by fire" aesthetic: deep charcoal with ember/orange heat.
+ * Warm, calm aesthetic: soft cream paper with amber + sage accents.
  * Display: Archivo Black. Body: Inter Tight.
  */
 
@@ -42,37 +42,37 @@
   --color-chart-1: var(--ember);
   --color-chart-2: var(--gold);
   --color-chart-3: var(--deficit);
-  --color-chart-4: oklch(0.6 0.18 30);
+  --color-chart-4: oklch(0.65 0.12 160);
   --color-chart-5: oklch(0.7 0.14 80);
 }
 
 :root {
-  --radius: 0.75rem;
-  /* Default to dark — this is a trial-by-fire app */
-  --background: oklch(0.16 0.012 50);
-  --foreground: oklch(0.97 0.01 80);
-  --card: oklch(0.205 0.015 50);
-  --card-foreground: oklch(0.97 0.01 80);
-  --popover: oklch(0.205 0.015 50);
-  --popover-foreground: oklch(0.97 0.01 80);
-  --primary: oklch(0.68 0.21 35);
-  --primary-foreground: oklch(0.14 0.01 50);
-  --secondary: oklch(0.27 0.02 50);
-  --secondary-foreground: oklch(0.97 0.01 80);
-  --muted: oklch(0.24 0.015 50);
-  --muted-foreground: oklch(0.68 0.02 70);
-  --accent: oklch(0.3 0.06 40);
-  --accent-foreground: oklch(0.97 0.01 80);
-  --destructive: oklch(0.6 0.22 25);
-  --destructive-foreground: oklch(0.98 0.01 80);
-  --border: oklch(0.3 0.015 50);
-  --input: oklch(0.25 0.015 50);
-  --ring: oklch(0.68 0.21 35);
-  --ember: oklch(0.68 0.22 32);
-  --gold: oklch(0.82 0.15 85);
-  --deficit: oklch(0.6 0.22 25);
-  --gradient-fire: linear-gradient(135deg, oklch(0.55 0.22 28), oklch(0.78 0.18 60));
-  --shadow-ember: 0 12px 40px -16px oklch(0.68 0.22 32 / 0.55);
+  --radius: 0.875rem;
+  /* Warm cream paper, calm and welcoming */
+  --background: oklch(0.985 0.012 85);
+  --foreground: oklch(0.24 0.02 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.02 60);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.02 60);
+  --primary: oklch(0.65 0.14 55);
+  --primary-foreground: oklch(0.99 0.005 85);
+  --secondary: oklch(0.95 0.02 85);
+  --secondary-foreground: oklch(0.3 0.03 60);
+  --muted: oklch(0.95 0.015 85);
+  --muted-foreground: oklch(0.5 0.02 70);
+  --accent: oklch(0.92 0.05 75);
+  --accent-foreground: oklch(0.3 0.04 60);
+  --destructive: oklch(0.6 0.15 25);
+  --destructive-foreground: oklch(0.99 0.005 80);
+  --border: oklch(0.9 0.015 80);
+  --input: oklch(0.93 0.015 80);
+  --ring: oklch(0.65 0.14 55);
+  --ember: oklch(0.7 0.13 55);
+  --gold: oklch(0.78 0.13 85);
+  --deficit: oklch(0.6 0.12 30);
+  --gradient-fire: linear-gradient(135deg, oklch(0.78 0.1 70), oklch(0.88 0.08 95));
+  --shadow-ember: 0 12px 40px -20px oklch(0.65 0.14 55 / 0.3);
 }
 
 @layer base {
@@ -92,8 +92,8 @@
 }
 
 .fire-bg {
-  background: radial-gradient(1200px 600px at 10% -10%, oklch(0.4 0.15 35 / 0.5), transparent 60%),
-              radial-gradient(900px 500px at 90% 0%, oklch(0.35 0.12 65 / 0.35), transparent 60%),
+  background: radial-gradient(1200px 600px at 10% -10%, oklch(0.85 0.08 70 / 0.5), transparent 60%),
+              radial-gradient(900px 500px at 90% 0%, oklch(0.88 0.06 100 / 0.45), transparent 60%),
               var(--color-background);
 }
 .glow-ember {

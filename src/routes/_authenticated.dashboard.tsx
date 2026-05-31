@@ -21,17 +21,17 @@ function Dashboard() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-xs uppercase tracking-[0.25em] text-primary">Agni Pariksha</p>
-        <h1 className="display mt-1 text-3xl md:text-4xl">Your 15-day trial</h1>
+        <p className="text-xs uppercase tracking-[0.25em] text-primary">Your journey</p>
+        <h1 className="display mt-1 text-3xl md:text-4xl">15 days, your pace</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Complete a day to unlock the next. AI grades your work. Lead drops happen during your working hours.
-          Don't game it — it's reading you.
+          All 15 days are open — jump into any day. AI gives you thoughtful feedback on each task,
+          and lead drops arrive during your working hours.
         </p>
         <div className="mt-4 flex items-center gap-2 text-sm">
           <div className="h-2 w-48 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-primary transition-all" style={{ width: `${(completed / 15) * 100}%` }} />
           </div>
-          <span className="text-muted-foreground">{completed}/15 done</span>
+          <span className="text-muted-foreground">{completed}/15 complete</span>
         </div>
       </header>
 
