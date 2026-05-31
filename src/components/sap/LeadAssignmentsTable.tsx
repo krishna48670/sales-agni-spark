@@ -43,7 +43,9 @@ export function LeadAssignmentsTable() {
               <tr key={a.id} className="border-t">
                 <td className="p-3">
                   <div className="font-medium">{a.lead?.lead_name ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground">{a.lead?.phone ?? ""}</div>
+                  <div className="text-xs text-muted-foreground">{a.lead?.phone ?? ""}{a.lead?.lead_email ? ` · ${a.lead.lead_email}` : ""}</div>
+                  <div className="text-xs text-muted-foreground">{a.lead?.business || "—"}{a.lead?.turnover ? ` · ${a.lead.turnover}` : ""}</div>
+                  {(a.lead?.lead_date || a.lead?.lead_time) && <div className="text-xs text-muted-foreground">{a.lead.lead_date}{a.lead.lead_time ? ` ${a.lead.lead_time}` : ""}</div>}
                 </td>
                 <td className="p-3">
                   <div className="font-medium">{a.trainee?.full_name ?? "—"}</div>
