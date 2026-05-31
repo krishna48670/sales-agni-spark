@@ -23,7 +23,6 @@ function normalizeHeaderKey(value: string): string {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-type NormLead = { lead_name: string; phone: string; business: string; source: string; notes: string };
 type NormLead = { lead_name: string; phone: string; business: string; source: string; notes: string; lead_date: string; lead_time: string; lead_email: string; turnover: string; lead_submitted_at: string | null };
 type NormLeadWithKey = NormLead & { _sortKey: number };
 
