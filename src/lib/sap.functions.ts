@@ -712,3 +712,54 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
       ]);
     return { profile, progress, quizzes, drops, review, uploads };
   });
+
+/* ---------- bootstrap first admin (if no admins yet, current user becomes one) ---------- */
+export const bootstrapAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId } = context;
+    const { data: anyAdmin } = await supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "admin")
+      .limit(1)
+      .maybeSingle();
+    if (anyAdmin) return { ok: false, reason: "admin_exists" as const };
+    await supabaseAdmin.from("user_roles").upsert(
+      { user_id: userId, role: "admin" },
+      { onConflict: "user_id,role" },
+    );
+    await supabaseAdmin
+      .from("profiles")
+      .update({ status: "approved" })
+      .eq("id", userId);
+    return { ok: true as const };
+  });
+
+/* ---------- leaderboard (lead game) ---------- */
+export const adminLeaderboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.userId);
+    const since = new Date();
+    since.setHours(0, 0, 0, 0);
+    const { data: drops } = await supabaseAdmin
+      .from("lead_drops")
+      .select("user_id, delta_seconds, called_at")
+      .gte("dropped_at", since.toISOString());
+    const { data: profiles } = await supabaseAdmin.from("profiles").select("id, full_name, email");
+    const byUser = new Map<string, { called: number; within: number; total: number }>();
+    (drops ?? []).forEach((d) => {
+      const cur = byUser.get(d.user_id) ?? { called: 0, within: 0, total: 0 };
+      cur.total += 1;
+      if (d.called_at) cur.called += 1;
+      if ((d.delta_seconds ?? 9999) <= 240) cur.within += 1;
+      byUser.set(d.user_id, cur);
+    });
+    const rows = (profiles ?? []).map((p) => ({
+      ...p,
+      ...(byUser.get(p.id) ?? { called: 0, within: 0, total: 0 }),
+    }));
+    rows.sort((a, b) => b.within - a.within || b.called - a.called);
+    return { rows };
+  });
