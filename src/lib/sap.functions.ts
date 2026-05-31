@@ -234,26 +234,64 @@ export const submitQuiz = createServerFn({ method: "POST" })
       .single();
     if (e1 || !attempt) throw new Error("Attempt not found");
 
-    const grade = await gradeQuiz({
-      kind: attempt.kind,
-      questions: attempt.questions as { id: string; q: string }[],
-      answers: data.answers,
-      context: quizContext(attempt.kind),
-    });
+    const storedQs = (attempt.questions as unknown as Array<Record<string, unknown>>) ?? [];
+    const isBank = storedQs.some((q) => "correct" in q && "options" in q);
+
+    let overallScore: number;
+    let perAnswer: { id: string; score: number; feedback: string }[];
+    let summary: string;
+
+    if (isBank) {
+      // Deterministic MCQ grading from the stored answer key.
+      const byId = new Map(
+        storedQs.map((q) => [String(q.id), q as unknown as BankItem]),
+      );
+      let correctCount = 0;
+      perAnswer = data.answers.map((a) => {
+        const item = byId.get(a.id);
+        if (!item) return { id: a.id, score: 0, feedback: "Question not found." };
+        const picked = (a.a || "").trim().toUpperCase().charAt(0);
+        const isCorrect = picked === item.correct;
+        if (isCorrect) correctCount += 1;
+        const chosenText = (item.options as Record<string, string>)[picked] ?? "(no answer)";
+        const correctText = item.options[item.correct];
+        return {
+          id: a.id,
+          score: isCorrect ? 100 : 0,
+          feedback: isCorrect
+            ? `Correct. ${item.explanation}`
+            : `Incorrect. You chose ${picked || "—"}) ${chosenText}. Correct answer: ${item.correct}) ${correctText}. ${item.explanation}`,
+        };
+      });
+      overallScore = data.answers.length
+        ? Math.round((correctCount / data.answers.length) * 100)
+        : 0;
+      summary = `${correctCount} / ${data.answers.length} correct.`;
+    } else {
+      const grade = await gradeQuiz({
+        kind: attempt.kind,
+        questions: storedQs as unknown as { id: string; q: string }[],
+        answers: data.answers,
+        context: quizContext(attempt.kind),
+      });
+      overallScore = grade.overallScore;
+      perAnswer = grade.perAnswer;
+      summary = grade.summary;
+    }
 
     const { error: e2 } = await supabase
       .from("quiz_attempts")
       .update({
         answers: data.answers,
-        ai_score: Math.round(grade.overallScore),
-        ai_feedback: grade.perAnswer,
-        ai_summary: grade.summary,
+        ai_score: Math.round(overallScore),
+        ai_feedback: perAnswer,
+        ai_summary: summary,
         status: "graded",
         graded_at: new Date().toISOString(),
       })
       .eq("id", attempt.id);
     if (e2) throw new Error(e2.message);
-    return { score: grade.overallScore, summary: grade.summary, perAnswer: grade.perAnswer };
+    return { score: overallScore, summary, perAnswer };
   });
 
 /* ---------- NYC research ---------- */
