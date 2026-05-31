@@ -27,6 +27,7 @@ export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | nul
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [grading, setGrading] = useState(false);
+  const violations = useFocusGuard(!!attempt && attempt.status !== "graded");
 
   const begin = async () => {
     setLoading(true);
