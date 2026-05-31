@@ -575,8 +575,11 @@ export const saveSelfReview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { submit, ...rest } = data;
-    const payload: Record<string, unknown> = { user_id: userId, ...rest };
-    if (submit) payload.submitted_at = new Date().toISOString();
+    const payload = {
+      user_id: userId,
+      ...rest,
+      ...(submit ? { submitted_at: new Date().toISOString() } : {}),
+    };
     const { error } = await supabase
       .from("self_reviews")
       .upsert(payload, { onConflict: "user_id" });
