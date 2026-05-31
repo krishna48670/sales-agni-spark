@@ -47,29 +47,21 @@ export const updateProfile = createServerFn({ method: "POST" })
 
 /* ---------- days + progress ---------- */
 export const listDaysWithProgress = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase, userId } = context;
-    const [{ data: days }, { data: progress }] = await Promise.all([
-      supabase.from("days").select("*").order("day_number"),
-      supabase.from("day_progress").select("*").eq("user_id", userId),
-    ]);
-    const byDay = new Map((progress ?? []).map((p) => [p.day_id, p]));
-    const list = (days ?? []).map((d) => {
-      const own = byDay.get(d.id);
-      // Testing: all 15 days are open. Status reflects user progress only.
-      const status = own?.status ?? "unlocked";
-      return { ...d, progress: own ?? null, computed_status: status };
-    });
+  .handler(async () => {
+    const { data: days, error } = await supabaseAdmin.from("days").select("*").order("day_number");
+    if (error) throw new Error(error.message);
+    const list = (days ?? []).map((d) => ({
+      ...d,
+      progress: null,
+      computed_status: "unlocked",
+    }));
     return { days: list };
   });
 
 export const getDay = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ day_number: z.number().int() }))
-  .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: day, error } = await supabase
+  .handler(async ({ data }) => {
+    const { data: day, error } = await supabaseAdmin
       .from("days")
       .select("*")
       .eq("day_number", data.day_number)
@@ -77,20 +69,7 @@ export const getDay = createServerFn({ method: "POST" })
     if (error || !day) throw new Error("Day not found");
 
     // Testing: all days are open, no gating.
-
-    // upsert in_progress
-    const { data: existing } = await supabase
-      .from("day_progress")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("day_id", day.id)
-      .maybeSingle();
-    if (!existing) {
-      await supabase
-        .from("day_progress")
-        .insert({ user_id: userId, day_id: day.id, status: "unlocked" });
-    }
-    return { day, progress: existing };
+    return { day, progress: null };
   });
 
 export const completeDay = createServerFn({ method: "POST" })
