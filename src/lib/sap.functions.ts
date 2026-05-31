@@ -46,30 +46,21 @@ export const updateProfile = createServerFn({ method: "POST" })
   });
 
 /* ---------- days + progress ---------- */
-export const listDaysWithProgress = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase, userId } = context;
-    const [{ data: days }, { data: progress }] = await Promise.all([
-      supabase.from("days").select("*").order("day_number"),
-      supabase.from("day_progress").select("*").eq("user_id", userId),
-    ]);
-    const byDay = new Map((progress ?? []).map((p) => [p.day_id, p]));
-    const list = (days ?? []).map((d) => {
-      const own = byDay.get(d.id);
-      // Testing: all 15 days are open. Status reflects user progress only.
-      const status = own?.status ?? "unlocked";
-      return { ...d, progress: own ?? null, computed_status: status };
-    });
-    return { days: list };
-  });
+export const listDaysWithProgress = createServerFn({ method: "GET" }).handler(async () => {
+  const { data: days, error } = await supabaseAdmin.from("days").select("*").order("day_number");
+  if (error) throw new Error(error.message);
+  const list = (days ?? []).map((d) => ({
+    ...d,
+    progress: null,
+    computed_status: "unlocked",
+  }));
+  return { days: list };
+});
 
 export const getDay = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ day_number: z.number().int() }))
-  .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: day, error } = await supabase
+  .handler(async ({ data }) => {
+    const { data: day, error } = await supabaseAdmin
       .from("days")
       .select("*")
       .eq("day_number", data.day_number)
@@ -77,20 +68,7 @@ export const getDay = createServerFn({ method: "POST" })
     if (error || !day) throw new Error("Day not found");
 
     // Testing: all days are open, no gating.
-
-    // upsert in_progress
-    const { data: existing } = await supabase
-      .from("day_progress")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("day_id", day.id)
-      .maybeSingle();
-    if (!existing) {
-      await supabase
-        .from("day_progress")
-        .insert({ user_id: userId, day_id: day.id, status: "unlocked" });
-    }
-    return { day, progress: existing };
+    return { day, progress: null };
   });
 
 export const completeDay = createServerFn({ method: "POST" })
@@ -98,17 +76,15 @@ export const completeDay = createServerFn({ method: "POST" })
   .inputValidator(z.object({ day_id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { error } = await supabase
-      .from("day_progress")
-      .upsert(
-        {
-          user_id: userId,
-          day_id: data.day_id,
-          status: "completed",
-          completed_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,day_id" },
-      );
+    const { error } = await supabase.from("day_progress").upsert(
+      {
+        user_id: userId,
+        day_id: data.day_id,
+        status: "completed",
+        completed_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,day_id" },
+    );
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -484,10 +460,9 @@ export const listMyDrops = createServerFn({ method: "GET" })
         called: called.length,
         within_4_min: within4,
         pct_within: called.length ? Math.round((within4 / called.length) * 100) : 0,
-        avg_delta:
-          called.length
-            ? Math.round(called.reduce((s, d) => s + (d.delta_seconds ?? 0), 0) / called.length)
-            : 0,
+        avg_delta: called.length
+          ? Math.round(called.reduce((s, d) => s + (d.delta_seconds ?? 0), 0) / called.length)
+          : 0,
       },
     };
   });
@@ -587,9 +562,7 @@ export const adminListTrainees = createServerFn({ method: "GET" })
       .from("profiles")
       .select("*")
       .order("created_at", { ascending: false });
-    const { data: progress } = await supabaseAdmin
-      .from("day_progress")
-      .select("user_id, status");
+    const { data: progress } = await supabaseAdmin.from("day_progress").select("user_id, status");
     const counts = new Map<string, number>();
     (progress ?? []).forEach((p) => {
       if (p.status === "completed") counts.set(p.user_id, (counts.get(p.user_id) ?? 0) + 1);
@@ -666,31 +639,37 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
   .inputValidator(z.object({ user_id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
-    const [{ data: profile }, { data: progress }, { data: quizzes }, { data: drops }, { data: review }, { data: uploads }] =
-      await Promise.all([
-        supabaseAdmin.from("profiles").select("*").eq("id", data.user_id).maybeSingle(),
-        supabaseAdmin
-          .from("day_progress")
-          .select("*, day:days(day_number, title)")
-          .eq("user_id", data.user_id),
-        supabaseAdmin
-          .from("quiz_attempts")
-          .select("*")
-          .eq("user_id", data.user_id)
-          .order("created_at", { ascending: false }),
-        supabaseAdmin
-          .from("lead_drops")
-          .select("*")
-          .eq("user_id", data.user_id)
-          .order("dropped_at", { ascending: false })
-          .limit(100),
-        supabaseAdmin.from("self_reviews").select("*").eq("user_id", data.user_id).maybeSingle(),
-        supabaseAdmin
-          .from("uploads")
-          .select("*")
-          .eq("user_id", data.user_id)
-          .order("created_at", { ascending: false }),
-      ]);
+    const [
+      { data: profile },
+      { data: progress },
+      { data: quizzes },
+      { data: drops },
+      { data: review },
+      { data: uploads },
+    ] = await Promise.all([
+      supabaseAdmin.from("profiles").select("*").eq("id", data.user_id).maybeSingle(),
+      supabaseAdmin
+        .from("day_progress")
+        .select("*, day:days(day_number, title)")
+        .eq("user_id", data.user_id),
+      supabaseAdmin
+        .from("quiz_attempts")
+        .select("*")
+        .eq("user_id", data.user_id)
+        .order("created_at", { ascending: false }),
+      supabaseAdmin
+        .from("lead_drops")
+        .select("*")
+        .eq("user_id", data.user_id)
+        .order("dropped_at", { ascending: false })
+        .limit(100),
+      supabaseAdmin.from("self_reviews").select("*").eq("user_id", data.user_id).maybeSingle(),
+      supabaseAdmin
+        .from("uploads")
+        .select("*")
+        .eq("user_id", data.user_id)
+        .order("created_at", { ascending: false }),
+    ]);
     return { profile, progress, quizzes, drops, review, uploads };
   });
 
@@ -706,14 +685,10 @@ export const bootstrapAdmin = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
     if (anyAdmin) return { ok: false, reason: "admin_exists" as const };
-    await supabaseAdmin.from("user_roles").upsert(
-      { user_id: userId, role: "admin" },
-      { onConflict: "user_id,role" },
-    );
     await supabaseAdmin
-      .from("profiles")
-      .update({ status: "approved" })
-      .eq("id", userId);
+      .from("user_roles")
+      .upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id,role" });
+    await supabaseAdmin.from("profiles").update({ status: "approved" }).eq("id", userId);
     return { ok: true as const };
   });
 
