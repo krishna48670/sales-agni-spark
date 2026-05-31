@@ -20,6 +20,9 @@ const QUIZ_LABELS: Record<string, string> = {
   ppm: "Profit Pro Max Script",
   topic: "Topic",
   objection: "Objection Handling",
+  objection_sip: "Objection Handling — Sales Implementation Program",
+  objection_lgs: "Objection Handling — Lead Generation Services",
+  objection_ppm: "Objection Handling — Profit Pro Max",
 };
 const quizKindLabel = (k: string) => QUIZ_LABELS[k] ?? k;
 
