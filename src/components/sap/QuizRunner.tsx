@@ -7,6 +7,7 @@ import { startQuiz, submitQuiz } from "@/lib/sap.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
+import { QuizRulesCard, useFocusGuard, FocusBanner } from "./QuizRules";
 
 type Q = { id: string; q: string };
 type Attempt = {
