@@ -1,13 +1,11 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { useMe } from "@/hooks/use-me";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
 function AdminLayout() {
-  const { data: me } = useMe();
-  if (!me?.isAdmin) return <p className="text-sm text-destructive">Admin only.</p>;
+
   return (
     <div className="space-y-6">
       <header>
