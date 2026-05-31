@@ -55,11 +55,10 @@ export const listDaysWithProgress = createServerFn({ method: "GET" })
       supabase.from("day_progress").select("*").eq("user_id", userId),
     ]);
     const byDay = new Map((progress ?? []).map((p) => [p.day_id, p]));
-    const list = (days ?? []).map((d, idx) => {
-      const prev = (days ?? [])[idx - 1];
-      const prevDone = !prev || byDay.get(prev.id)?.status === "completed";
+    const list = (days ?? []).map((d) => {
       const own = byDay.get(d.id);
-      const status = own?.status ?? (prevDone ? "unlocked" : "locked");
+      // Testing: all 15 days are open. Status reflects user progress only.
+      const status = own?.status ?? "unlocked";
       return { ...d, progress: own ?? null, computed_status: status };
     });
     return { days: list };
