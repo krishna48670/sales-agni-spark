@@ -730,4 +730,187 @@ export const LGS_BANK: BankItem[] = [
   }
 ];
 
-export const BANKS: Record<string, BankItem[]> = { kb: KB_BANK, sip: SIP_BANK, lgs: LGS_BANK };
+export const PPM_BANK: BankItem[] = [
+  {
+    "id": "ppm-1",
+    "q": "Opening the call — You've just got the lead on the line. What's the right opener?",
+    "options": {
+      "A": "\"Sir, do you want to grow your sales? We have an amazing program.\"",
+      "B": "Introduce yourself from Team Jitesh Manwani, remind them they submitted their name/number/email on the website for the Profit Pro one-day program, then ask if they'd be interested in implementation support to set up their sales team and systems",
+      "C": "Immediately quote the fee and ask them to register",
+      "D": "Ask them to call back when they're free"
+    },
+    "correct": "B",
+    "explanation": "Anchor the call in their own action — they enquired. \"Aapne humari website par Profit Pro one-day program ke liye details submit kiye the.\" It earns the right to ask questions and removes the \"cold call\" feeling."
+  },
+  {
+    "id": "ppm-2",
+    "q": "Before pitching anything — The lead says \"Yes, tell me more.\" What do you do first?",
+    "options": {
+      "A": "Launch straight into the full Profit Pro pitch",
+      "B": "Spend 2–3 minutes understanding their business with a few questions first, so you don't give them generic information",
+      "C": "Send them the WhatsApp details and hang up",
+      "D": "Tell them the price so they can decide quickly"
+    },
+    "correct": "B",
+    "explanation": "\"Explain karne se pehle main aapke business ko 2–3 minutes samajh loon, taaki main aapko generic information na doon.\" Discovery before pitch — it lets you tie the workshop to their real problem later."
+  },
+  {
+    "id": "ppm-3",
+    "q": "The discovery questions — What's the correct sequence of things to understand before bridging to Profit Pro?",
+    "options": {
+      "A": "Fee → seat availability → venue",
+      "B": "Product/service → who their customers are → current sales challenge → impact of that challenge → their goal for the next 3–6 months",
+      "C": "Just ask \"what's your budget?\"",
+      "D": "Only ask whether they're the decision-maker"
+    },
+    "correct": "B",
+    "explanation": "Five-step flow — what they sell, who they sell to (B2B/B2C/distributors), their biggest sales challenge, the impact of it on the business, and what they'd want to improve in 3–6 months. This is the spine of the whole call."
+  },
+  {
+    "id": "ppm-4",
+    "q": "Clarifying the customer — How should you frame the \"who are your customers?\" question?",
+    "options": {
+      "A": "\"Are your customers rich or poor?\"",
+      "B": "Offer examples — do they sell B2B to companies, B2C to individual customers, or through distributors/dealers — then repeat back what they say",
+      "C": "Skip it; it doesn't matter",
+      "D": "Assume they're B2C and move on"
+    },
+    "correct": "B",
+    "explanation": "Give the lead easy rails to answer (B2B / B2C / distributors), then mirror it back: \"So your main customers are [type].\" Confirming you understood builds trust and sharpens your bridge."
+  },
+  {
+    "id": "ppm-5",
+    "q": "While they're explaining their challenge — The lead starts describing their sales problem. What do you do?",
+    "options": {
+      "A": "Interrupt to start pitching the solution",
+      "B": "Pause, let them speak fully, and do not interrupt",
+      "C": "Cut in with the fee",
+      "D": "Change the subject to the 4-month program"
+    },
+    "correct": "B",
+    "explanation": "The script says it explicitly — \"Pause. Let them speak. Do not interrupt.\" The more they talk about their pain, the easier the close. Listen first."
+  },
+  {
+    "id": "ppm-6",
+    "q": "What Profit Pro actually is — Lead: \"What kind of thing is this — some motivational seminar?\"",
+    "options": {
+      "A": "\"Yes, it's a motivational seminar to pump you up.\"",
+      "B": "\"No — it's a one-day practical sales implementation workshop for business owners on how to set up their sales team and sales systems for better conversions, follow-ups, and profits. Not a motivation seminar.\"",
+      "C": "\"It's a 4-month coaching course.\"",
+      "D": "\"It's just a networking event.\""
+    },
+    "correct": "B",
+    "explanation": "\"Ye normal motivation seminar nahi hai.\" Position it as practical and implementation-oriented — clear direction on setting up sales systems, not hype."
+  },
+  {
+    "id": "ppm-7",
+    "q": "How Profit Pro relates to the 4-month program — Lead: \"Is this the same as your big program?\"",
+    "options": {
+      "A": "\"Yes, it's exactly the same thing.\"",
+      "B": "\"Profit Pro is the one-day workshop where you understand the full sales system. After it, you can either implement it yourself, or apply for our 4-month Sales Implementation Program if you want handholding.\"",
+      "C": "\"No, they're completely unrelated.\"",
+      "D": "\"You have to buy both together.\""
+    },
+    "correct": "B",
+    "explanation": "Profit Pro comes first — understand the method in one day, then choose: DIY or take our 4-month implementation support. Don't blur the two; the workshop is the entry point."
+  },
+  {
+    "id": "ppm-8",
+    "q": "\"What exactly will I get in one day?\"",
+    "options": {
+      "A": "A motivational pep talk and free snacks",
+      "B": "Clarity on structuring your sales team, what roles you need, designing your sales pipeline, tracking leads, improving follow-ups, increasing conversions, reducing owner dependency, running weekly sales reviews, and spotting where sales leakage is happening",
+      "C": "Just a recording you can watch later",
+      "D": "A list of leads to call"
+    },
+    "correct": "B",
+    "explanation": "Be specific — name the concrete takeaways (team structure, roles, pipeline, lead tracking, follow-ups, conversions, owner dependency, weekly reviews, sales leakage). Specificity sells a one-day workshop."
+  },
+  {
+    "id": "ppm-9",
+    "q": "\"Will you also do the implementation for me?\"",
+    "options": {
+      "A": "\"Yes, the one-day workshop includes full implementation in your company.\"",
+      "B": "\"Profit Pro is the one-day workshop to understand the system. If you want handholding to implement it, that's our separate 4-month Sales Implementation Program. First step is to attend Profit Pro, then decide.\"",
+      "C": "\"No, we never do implementation.\"",
+      "D": "\"Implementation is automatic, you don't need to do anything.\""
+    },
+    "correct": "B",
+    "explanation": "Don't over-promise. The workshop = understanding; implementation help = the 4-month program. Keep the next step simple: attend Profit Pro first, then choose."
+  },
+  {
+    "id": "ppm-10",
+    "q": "\"What is the fee?\"",
+    "options": {
+      "A": "Apologize for the cost and offer a discount immediately",
+      "B": "State the investment clearly, explain it's a full-day live workshop with practical, implementation-oriented training on sales systems, conversions, team structure, follow-ups and profit — not just knowledge but clear direction — then ask \"Should I book your seat?\"",
+      "C": "Dodge the question and send details instead",
+      "D": "Say the price changes daily"
+    },
+    "correct": "B",
+    "explanation": "Say the number confidently, immediately wrap it in value (full-day, practical, clear direction to set up their system), then ask for the seat. Price → value → close."
+  },
+  {
+    "id": "ppm-11",
+    "q": "\"Just send me the details\"",
+    "options": {
+      "A": "Send the WhatsApp details and end the call",
+      "B": "Before sending, ask what their main area of interest is (more leads, quality leads, follow-up, conversion, repeat business, owner dependency, profit), send the relevant points highlighted, and set a specific callback time to confirm the seat",
+      "C": "Refuse to send anything until they pay",
+      "D": "Send a generic brochure with no follow-up"
+    },
+    "correct": "B",
+    "explanation": "\"Details bhejne se pehle ek cheez confirm karna chahunga — aapka main interest kis area mein hai?\" Tailor what you send, and lock a callback time so the lead doesn't go cold."
+  },
+  {
+    "id": "ppm-12",
+    "q": "\"I'm busy right now\"",
+    "options": {
+      "A": "\"Okay, bye.\" and hang up",
+      "B": "Give a 20-second context of what Profit Pro is, then offer two specific callback times — \"today evening ya tomorrow morning?\"",
+      "C": "Keep talking for 10 minutes anyway",
+      "D": "Tell them to call back whenever"
+    },
+    "correct": "B",
+    "explanation": "Respect their time but keep control — quick context, then a this-or-that callback choice. Two specific options beat \"whenever is fine,\" which leads nowhere."
+  },
+  {
+    "id": "ppm-13",
+    "q": "\"I'm not interested\"",
+    "options": {
+      "A": "Apologize and end the call immediately",
+      "B": "Diagnose gently — ask whether it's a timing issue or that improving the sales system isn't a current priority — and handle each accordingly (send details if timing; probe owner-dependency/follow-up if priority)",
+      "C": "Argue with them about why they're wrong",
+      "D": "Hang up and mark them dead"
+    },
+    "correct": "B",
+    "explanation": "\"Just for my understanding — timing issue hai, ya abhi priority nahi hai?\" Find the real reason before letting go. A timing \"no\" stays warm; a priority \"no\" opens one more relevant question."
+  },
+  {
+    "id": "ppm-14",
+    "q": "Bridging to the workshop — How should you connect their answers to Profit Pro?",
+    "options": {
+      "A": "Give the same generic pitch to everyone",
+      "B": "Reference their exact stated challenge — \"especially because aapne bola ki [their challenge]\" — and link Profit Pro directly to solving it",
+      "C": "Ignore what they said and read the brochure aloud",
+      "D": "Talk only about Jitesh's achievements"
+    },
+    "correct": "B",
+    "explanation": "The bridge is personalized: tie the workshop to the specific problem they named in discovery. \"Jo aap bata rahe ho, isi exact problem ke liye Profit Pro designed hai.\" That's why discovery comes first."
+  },
+  {
+    "id": "ppm-15",
+    "q": "Closing the registration — Lead is interested. What's the final step?",
+    "options": {
+      "A": "Say \"great, see you there\" and end the call",
+      "B": "Share the details on WhatsApp — date, time, venue, investment, what they'll learn, and the seat-confirmation process — then send the payment/registration link and stay connected to complete the registration",
+      "C": "Wait for them to find the link themselves",
+      "D": "Tell them to register next week"
+    },
+    "correct": "B",
+    "explanation": "Don't leave it hanging — send the full details (date, time, venue, investment, learnings, confirmation), then the payment/registration link, and stay on it until registration is done. A close isn't closed until the seat is booked."
+  }
+];
+
+export const BANKS: Record<string, BankItem[]> = { kb: KB_BANK, sip: SIP_BANK, lgs: LGS_BANK, ppm: PPM_BANK };
