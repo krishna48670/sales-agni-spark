@@ -190,11 +190,11 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
             <div className="mt-2 max-h-48 overflow-auto rounded border bg-background text-xs">
               <table className="w-full">
                 <thead className="bg-muted/50">
-                  <tr><th className="p-2 text-left">Name</th><th className="p-2 text-left">Phone</th><th className="p-2 text-left">Business</th></tr>
+                  <tr><th className="p-2 text-left">Date/Time</th><th className="p-2 text-left">Name</th><th className="p-2 text-left">Email</th><th className="p-2 text-left">Phone</th><th className="p-2 text-left">Industry</th><th className="p-2 text-left">Turnover</th></tr>
                 </thead>
                 <tbody>
                   {normalized.slice(0, 5).map((r, i) => (
-                    <tr key={i} className="border-t"><td className="p-2">{r.lead_name}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.business || "—"}</td></tr>
+                    <tr key={i} className="border-t"><td className="p-2">{r.lead_date || "—"}{r.lead_time ? ` ${r.lead_time}` : ""}</td><td className="p-2">{r.lead_name}</td><td className="p-2">{r.lead_email || "—"}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.business || "—"}</td><td className="p-2">{r.turnover || "—"}</td></tr>
                   ))}
                 </tbody>
               </table>
