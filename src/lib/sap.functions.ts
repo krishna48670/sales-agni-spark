@@ -105,7 +105,17 @@ export const completeDay = createServerFn({ method: "POST" })
   });
 
 /* ---------- quizzes ---------- */
-const QuizKind = z.enum(["kb", "sip", "lgs", "topic", "ppm", "objection"]);
+const QuizKind = z.enum([
+  "kb",
+  "sip",
+  "lgs",
+  "topic",
+  "ppm",
+  "objection",
+  "objection_sip",
+  "objection_lgs",
+  "objection_ppm",
+]);
 
 function quizSize(kind: string) {
   switch (kind) {
@@ -120,11 +130,23 @@ function quizSize(kind: string) {
     case "ppm":
       return 15;
     case "objection":
-      return 8;
+    case "objection_sip":
+    case "objection_lgs":
+    case "objection_ppm":
+      return 10;
     default:
       return 10;
   }
 }
+
+const PRODUCT_FACTS_SIP =
+  "Sales Implementation Program (SIP) — 4-month implementation program that builds the sales team and systems. Jitesh personally takes both weekly online calls (90 min each) plus a monthly full-day offline session. Systems installed: Hiring Funnel, SIM-based CRM (~₹15k/10 users, third-party), Sales Call Analyzer, Client Portal, private WhatsApp group with the client team + JMAC team + Jitesh. 30-day money-back guarantee. 12 businesses per batch. Promise: double profits in 12 months. Costs disclosed separately: SIM CRM, Meta ad spend for hiring ~₹5–7k/candidate, extra offline attendees ~₹2k. Proof: Rajni Singh ₹0→₹30L/month, Sayali ₹45L/month, Vicky 50% jump, Shiv Offset 40% growth. For ₹1Cr+ business owners. Contact: 7000079000.";
+
+const PRODUCT_FACTS_LGS =
+  "Lead Generation Services (LGS) — 4-month service. Two models: (1) Ad-Based — 100% done-for-you ad funnels (strategy → lead magnet → landing page → creatives → ad management → follow-up automation → tracking). (2) Outreach-Based — a dedicated JMAC resource doing LinkedIn Sales Navigator prospecting for B2B (Dream 100 list, daily prospecting, multi-touch sequences, ~2–3 meetings/week). Ad spend is NOT included; client pays the platform directly. Quality engineered via Lead Sheet Pro scoring/filtering, auto-qualifying questions, nurturing. Follow-up: WhatsApp flows, email sequences, 14–21 day cadence, voice-note scripts, hot-lead extraction. 30-day money-back guarantee. 20 businesses per batch. Goal: 2X leads/pipeline in 12 months. For ₹1Cr+ business owners. Contact: 7000079000.";
+
+const PRODUCT_FACTS_PPM =
+  "Profit Pro Max (PPM) — 1-day live workshop (full-day implementation, 9 AM–6 PM). Delhi, Eros Hotel, 7 June 2026. Standard ₹4,999 / VIP ₹9,999 — both 1+1 (bring one person). VIP adds premium seating, priority entry, Inner Circle Lunch with JM, stage opportunity, photo with JM, exclusive networking. Includes meals + Profit Pro Max Workbook + lifetime access to recordings. 100% money-back guarantee. Teaches the 5K Model (ideal customer, irresistible offer, where to promote, where to sell, follow-up). Built for ₹1Cr+ owners scaling to ₹5–10Cr. Front-end event that can lead into SIP. Jitesh's credentials: MBA, 13+ years, 500+ owners trained (30,000+ across brand), ₹100Cr+ in client revenue, 50+ industries, trusted by ITC, Tata International, TBZ. Contact: 7000079000.";
 
 function quizContext(kind: string) {
   switch (kind) {
@@ -138,8 +160,14 @@ function quizContext(kind: string) {
       return "Sales Implementation Program recordings on three topics: (1) First impression on a call — first 10 seconds matter most. (2) Who is the best customer — profile + qualifiers. (3) How to take follow-ups — cadence, channels, what to say.";
     case "ppm":
       return "Profit Pro Max (https://ppm.profitpromax.in/) — a one-day implementation workshop for business owners. Test understanding of the calling script: opener, discovery questions, bridge to the workshop, handling 'just send details / busy / not interested', fee framing, and closing the registration.";
+    case "objection_sip":
+      return PRODUCT_FACTS_SIP;
+    case "objection_lgs":
+      return PRODUCT_FACTS_LGS;
+    case "objection_ppm":
+      return PRODUCT_FACTS_PPM;
     case "objection":
-      return "Generate realistic prospect objections about the Sales Implementation Program, the Lead Generation Services, and Profit Pro Max. Sample objections: 'too expensive', 'we tried marketing agencies before, no results', 'send me an email', 'I need to discuss with my partner', 'not the right time', 'how do I know this will work for my industry'. The trainee must respond persuasively, grounded in real product facts.";
+      return "Generate realistic prospect objections about the Sales Implementation Program, the Lead Generation Services, and Profit Pro Max. The trainee must respond persuasively, grounded in real product facts.";
     default:
       return "";
   }
@@ -164,8 +192,18 @@ function buildBankQuestions(kind: string): BankItem[] | null {
   return shuffle(bank);
 }
 
+function buildRubricQuestions(kind: string): RubricItem[] | null {
+  const bank = RUBRIC_BANKS[kind];
+  if (!bank) return null;
+  return shuffle(bank);
+}
+
 function stripAnswers(items: BankItem[]) {
   return items.map(({ id, q, options }) => ({ id, q, options }));
+}
+
+function stripRubric(items: RubricItem[]) {
+  return items.map(({ id, q }) => ({ id, q }));
 }
 
 export const startQuiz = createServerFn({ method: "POST" })
