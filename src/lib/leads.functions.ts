@@ -1,0 +1,137 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  extractSheetId,
+  fetchGoogleSheetRows,
+  normalizeLeadRow,
+} from "./leads.server";
+
+const LeadRowSchema = z.object({
+  lead_name: z.string().min(1).max(200),
+  phone: z.string().min(1).max(60),
+  business: z.string().max(200).optional().default(""),
+  source: z.string().max(60).optional().default("Upload"),
+  notes: z.string().max(1000).optional().default(""),
+});
+
+const ImportInput = z.object({
+  rows: z.array(LeadRowSchema).min(1).max(2000),
+});
+
+/* ---------- Parse Google Sheet ---------- */
+export const parseGoogleSheet = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ url: z.string().url() }))
+  .handler(async ({ data }) => {
+    const id = extractSheetId(data.url);
+    if (!id) throw new Error("Could not find spreadsheet ID in URL");
+    const { headers, rows, sheetTitle } = await fetchGoogleSheetRows(id);
+
+    const normalized: ReturnType<typeof normalizeLeadRow>[] = [];
+    const skipped: { row: number; reason: string }[] = [];
+    rows.forEach((r, i) => {
+      const n = normalizeLeadRow(r);
+      if (!n) skipped.push({ row: i + 2, reason: "Missing lead_name or phone" });
+      else normalized.push(n);
+    });
+
+    return {
+      sheetTitle,
+      headers,
+      previewRows: rows.slice(0, 5),
+      normalized: normalized.filter(Boolean),
+      skipped,
+      total: normalized.length,
+    };
+  });
+
+/* ---------- Import leads (round-robin assign + random schedule) ---------- */
+export const importLeads = createServerFn({ method: "POST" })
+  .inputValidator(ImportInput)
+  .handler(async ({ data }) => {
+    // Approved trainees, deterministic order.
+    const { data: trainees, error: tErr } = await supabaseAdmin
+      .from("profiles")
+      .select("id, full_name, email")
+      .eq("status", "approved")
+      .order("created_at", { ascending: true });
+    if (tErr) throw new Error(tErr.message);
+    if (!trainees || trainees.length === 0) {
+      throw new Error("No approved trainees to assign leads to.");
+    }
+
+    // Insert leads.
+    const { data: insertedLeads, error: lErr } = await supabaseAdmin
+      .from("leads_pool")
+      .insert(data.rows.map((r) => ({ ...r, active: true })))
+      .select("id, lead_name, phone, business, source, notes");
+    if (lErr) throw new Error(lErr.message);
+    if (!insertedLeads) throw new Error("Failed to insert leads");
+
+    // Read & advance rotation cursor.
+    const { data: state } = await supabaseAdmin
+      .from("lead_rotation_state")
+      .select("cursor")
+      .eq("id", 1)
+      .maybeSingle();
+    let cursor = state?.cursor ?? 0;
+
+    const assignments = insertedLeads.map((lead) => {
+      const trainee = trainees[cursor % trainees.length];
+      cursor = (cursor + 1) % Math.max(trainees.length, 1);
+      const offsetMs = Math.floor(Math.random() * 24 * 60 * 60 * 1000);
+      const sendAt = new Date(Date.now() + offsetMs).toISOString();
+      return {
+        lead_id: lead.id,
+        assigned_user_id: trainee.id,
+        scheduled_send_at: sendAt,
+        status: "scheduled",
+      };
+    });
+
+    const { error: aErr } = await supabaseAdmin.from("lead_assignments").insert(assignments);
+    if (aErr) throw new Error(aErr.message);
+
+    await supabaseAdmin
+      .from("lead_rotation_state")
+      .update({ cursor, updated_at: new Date().toISOString() })
+      .eq("id", 1);
+
+    return {
+      ok: true,
+      imported: insertedLeads.length,
+      assigned: assignments.length,
+      trainees: trainees.length,
+    };
+  });
+
+/* ---------- List assignments (admin view) ---------- */
+export const listAssignments = createServerFn({ method: "GET" }).handler(async () => {
+  const { data: assignments } = await supabaseAdmin
+    .from("lead_assignments")
+    .select("*")
+    .order("scheduled_send_at", { ascending: true })
+    .limit(500);
+
+  if (!assignments || assignments.length === 0) return { assignments: [] };
+
+  const leadIds = [...new Set(assignments.map((a) => a.lead_id))];
+  const userIds = [...new Set(assignments.map((a) => a.assigned_user_id))];
+
+  const [{ data: leads }, { data: profiles }] = await Promise.all([
+    supabaseAdmin.from("leads_pool").select("id, lead_name, phone, business").in("id", leadIds),
+    supabaseAdmin.from("profiles").select("id, full_name, email").in("id", userIds),
+  ]);
+
+  const leadMap = new Map((leads ?? []).map((l) => [l.id, l]));
+  const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+  return {
+    assignments: assignments.map((a) => ({
+      ...a,
+      lead: leadMap.get(a.lead_id) ?? null,
+      trainee: profileMap.get(a.assigned_user_id) ?? null,
+    })),
+  };
+});

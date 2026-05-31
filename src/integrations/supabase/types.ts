@@ -97,6 +97,50 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_assignments: {
+        Row: {
+          assigned_user_id: string
+          created_at: string
+          error: string | null
+          gmail_message_id: string | null
+          id: string
+          lead_id: string
+          scheduled_send_at: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          assigned_user_id: string
+          created_at?: string
+          error?: string | null
+          gmail_message_id?: string | null
+          id?: string
+          lead_id: string
+          scheduled_send_at: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          assigned_user_id?: string
+          created_at?: string
+          error?: string | null
+          gmail_message_id?: string | null
+          id?: string
+          lead_id?: string
+          scheduled_send_at?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_assignments_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads_pool"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_drops: {
         Row: {
           ai_summary: string | null
@@ -159,6 +203,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      lead_rotation_state: {
+        Row: {
+          cursor: number
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          cursor?: number
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          cursor?: number
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       leads_pool: {
         Row: {
