@@ -8,6 +8,7 @@ import { listProspects, startNyc, submitNyc } from "@/lib/sap.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { QuizRulesCard, useFocusGuard, FocusBanner } from "./QuizRules";
 
 export function NycPanel() {
   const list = useServerFn(listProspects);
@@ -17,6 +18,7 @@ export function NycPanel() {
   const [active, setActive] = useState<any>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const violations = useFocusGuard(!!active);
 
   const open = async (p: any) => {
     setBusy(true);
@@ -59,6 +61,8 @@ export function NycPanel() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => setActive(null)}>← Back to prospects</Button>
+        <QuizRulesCard />
+        <FocusBanner violations={violations} />
         <Card className="p-5">
           <h3 className="display text-xl">{p.company_name}</h3>
           <p className="text-sm text-muted-foreground">{p.business} · serves {p.customers} · contact: {p.contact_name}</p>
