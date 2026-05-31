@@ -1,0 +1,70 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { motion } from "framer-motion";
+import { Lock, CheckCircle2, Flame, ArrowRight } from "lucide-react";
+
+import { listDaysWithProgress } from "@/lib/sap.functions";
+import { Card } from "@/components/ui/card";
+
+export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({ meta: [{ title: "Your 15-day trial · SAP" }] }),
+  component: Dashboard,
+});
+
+function Dashboard() {
+  const list = useServerFn(listDaysWithProgress);
+  const { data, isLoading } = useQuery({ queryKey: ["days"], queryFn: () => list() });
+
+  const completed = (data?.days ?? []).filter((d: any) => d.computed_status === "completed").length;
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <p className="text-xs uppercase tracking-[0.25em] text-primary">Agni Pariksha</p>
+        <h1 className="display mt-1 text-3xl md:text-4xl">Your 15-day trial</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          Complete a day to unlock the next. AI grades your work. Lead drops happen during your working hours.
+          Don't game it — it's reading you.
+        </p>
+        <div className="mt-4 flex items-center gap-2 text-sm">
+          <div className="h-2 w-48 overflow-hidden rounded-full bg-muted">
+            <div className="h-full bg-primary transition-all" style={{ width: `${(completed / 15) * 100}%` }} />
+          </div>
+          <span className="text-muted-foreground">{completed}/15 done</span>
+        </div>
+      </header>
+
+      {isLoading && <p className="text-sm text-muted-foreground">Loading days…</p>}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {(data?.days ?? []).map((d: any, i: number) => {
+          const locked = d.computed_status === "locked";
+          const done = d.computed_status === "completed";
+          return (
+            <motion.div key={d.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+              <Card className={`group relative overflow-hidden p-5 transition ${locked ? "opacity-50" : "hover:border-primary hover:glow-ember"}`}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Day {d.day_number}</p>
+                    <h3 className="display mt-1 text-lg leading-tight">{d.title}</h3>
+                  </div>
+                  {locked ? <Lock className="size-4 text-muted-foreground" />
+                    : done ? <CheckCircle2 className="size-5 text-gold" />
+                    : <Flame className="size-4 text-primary" />}
+                </div>
+                {d.subtitle && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{d.subtitle}</p>}
+                {!locked && (
+                  <Link to="/day/$day" params={{ day: String(d.day_number) }}
+                    className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                    {done ? "Review" : "Open"} <ArrowRight className="size-3.5" />
+                  </Link>
+                )}
+              </Card>
+            </motion.div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
