@@ -117,7 +117,7 @@ function quizSize(kind: string) {
     case "topic":
       return 10;
     case "ppm":
-      return 20;
+      return 15;
     case "objection":
       return 8;
     default:
