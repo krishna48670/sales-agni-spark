@@ -58,7 +58,7 @@ function Landing() {
         </motion.div>
         <div className="mx-auto mt-20 grid max-w-3xl gap-4 sm:grid-cols-3">
           {[
-            { icon: ClipboardCheck, t: "AI-graded quizzes", d: "KB, SIP, LGS, PPM, objections — graded on substance, not vibes." },
+            { icon: ClipboardCheck, t: "AI-graded quizzes", d: "Knowledge Base, Sales Implementation Program, Lead Generation Services, Profit Pro Max, objections — graded on substance, not vibes." },
             { icon: Phone, t: "4-minute lead clock", d: "Leads drop without warning. Call within 4 minutes or it counts against you." },
             { icon: Target, t: "PAD every day", d: "Plan, Actual, Deficit. Owned by you. Visible to your manager." },
           ].map((f) => (

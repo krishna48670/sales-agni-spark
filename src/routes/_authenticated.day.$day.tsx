@@ -13,6 +13,16 @@ import { NycPanel } from "@/components/sap/NycPanel";
 import { UploadDropzone } from "@/components/sap/UploadDropzone";
 import { SelfReviewForm } from "@/components/sap/SelfReviewForm";
 
+const QUIZ_LABELS: Record<string, string> = {
+  kb: "Knowledge Base",
+  sip: "Sales Implementation Program",
+  lgs: "Lead Generation Services",
+  ppm: "Profit Pro Max Script",
+  topic: "Topic",
+  objection: "Objection Handling",
+};
+const quizKindLabel = (k: string) => QUIZ_LABELS[k] ?? k;
+
 export const Route = createFileRoute("/_authenticated/day/$day")({
   component: DayPage,
 });
@@ -77,7 +87,7 @@ function DayPage() {
 
       {d.quiz_kind && (
         <section>
-          <h2 className="display mb-3 text-xl">Quiz · {d.quiz_kind.toUpperCase()}</h2>
+          <h2 className="display mb-3 text-xl">Quiz · {quizKindLabel(d.quiz_kind)}</h2>
           <QuizRunner kind={d.quiz_kind} dayId={d.id} />
         </section>
       )}
