@@ -6,9 +6,10 @@ import {
   generateNycQuestions,
   generateQuiz,
   gradeQuiz,
+  gradeObjectionRubric,
   transcribeAndScoreScript,
 } from "./ai.server";
-import { BANKS, type BankItem } from "./quiz-bank";
+import { BANKS, RUBRIC_BANKS, type BankItem, type RubricItem } from "./quiz-bank";
 
 // TEST-MODE: stub middleware — no auth required, provides admin context.
 const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
