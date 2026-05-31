@@ -80,14 +80,14 @@ export async function generateNycQuestions(prospect: {
   customers: string;
 }) {
   const gateway = getGateway();
-  const prompt = `For a sales trainee at JMAC Sales who will sell SIP (Sales Implementation Program) to this prospect:
+  const prompt = `For a sales trainee at JMAC Sales who will sell the Sales Implementation Program to this prospect:
 
 Company: ${prospect.company_name}
 Owner: ${prospect.contact_name}
 Business: ${prospect.business}
 Their customers: ${prospect.customers}
 
-Generate 5 sharp discovery research questions the trainee should be able to answer about this prospect BEFORE calling them — to find their exact pain that SIP can solve.
+Generate 5 sharp discovery research questions the trainee should be able to answer about this prospect BEFORE calling them — to find their exact pain that the Sales Implementation Program can solve.
 
 Return ONLY a valid JSON array (no markdown):
 [{"q":"question text"}, ...]`;
