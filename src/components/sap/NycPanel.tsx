@@ -8,6 +8,7 @@ import { listProspects, startNyc, submitNyc } from "@/lib/sap.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { QuizRulesCard, useFocusGuard, FocusBanner } from "./QuizRules";
 
 export function NycPanel() {
   const list = useServerFn(listProspects);
