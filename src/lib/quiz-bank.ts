@@ -1,6 +1,15 @@
 // Auto-generated curated quiz banks. Edit questions here.
 export type BankItem = { id: string; q: string; options: Record<"A"|"B"|"C"|"D", string>; correct: "A"|"B"|"C"|"D"; explanation: string };
 
+// Rubric-graded objection-handling items (free-form answer, AI scored against rubric).
+export type RubricItem = {
+  id: string;
+  q: string;
+  must_hit: string[];
+  bonus: string[];
+  red_flags: string[];
+};
+
 export const KB_BANK: BankItem[] = [
   {
     "id": "kb-1",
