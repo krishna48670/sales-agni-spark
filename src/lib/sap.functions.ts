@@ -285,9 +285,18 @@ export const submitQuiz = createServerFn({ method: "POST" })
 
     const storedQs = (attempt.questions as unknown as Array<Record<string, unknown>>) ?? [];
     const isBank = storedQs.some((q) => "correct" in q && "options" in q);
+    const isRubric = !isBank && storedQs.some((q) => "must_hit" in q);
 
     let overallScore: number;
-    let perAnswer: { id: string; score: number; feedback: string }[];
+    let perAnswer: Array<{
+      id: string;
+      score: number;
+      feedback: string;
+      missed_must_hits?: string[];
+      hit_bonuses?: string[];
+      red_flags_triggered?: string[];
+      coaching?: string;
+    }>;
     let summary: string;
 
     if (isBank) {
@@ -316,6 +325,17 @@ export const submitQuiz = createServerFn({ method: "POST" })
         ? Math.round((correctCount / data.answers.length) * 100)
         : 0;
       summary = `${correctCount} / ${data.answers.length} correct.`;
+    } else if (isRubric) {
+      const items = storedQs as unknown as RubricItem[];
+      const grade = await gradeObjectionRubric({
+        kind: attempt.kind,
+        items,
+        answers: data.answers,
+        productFacts: quizContext(attempt.kind),
+      });
+      overallScore = grade.overallScore;
+      perAnswer = grade.perAnswer;
+      summary = grade.summary;
     } else {
       const grade = await gradeQuiz({
         kind: attempt.kind,
