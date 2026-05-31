@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { QuizRulesCard, useFocusGuard, FocusBanner } from "./QuizRules";
 
-type Q = { id: string; q: string };
+type Q = { id: string; q: string; options?: Record<string, string> };
 type Attempt = {
   id: string;
   kind: string;
@@ -84,17 +84,50 @@ export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | nul
       )}
       {attempt.questions.map((q, i) => {
         const fb = attempt.ai_feedback?.find((f) => f.id === q.id);
+        const isMcq = !!q.options;
+        const current = answers[q.id] ?? "";
         return (
           <Card key={q.id} className="p-5">
             <p className="text-xs text-muted-foreground">Q{i + 1}</p>
             <p className="mt-1 font-medium">{q.q}</p>
-            <Textarea
-              className="mt-3"
-              rows={3}
-              disabled={graded}
-              value={answers[q.id] ?? ""}
-              onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-            />
+            {isMcq ? (
+              <div className="mt-3 space-y-2">
+                {(["A", "B", "C", "D"] as const).map((letter) => {
+                  const text = q.options?.[letter];
+                  if (!text) return null;
+                  const selected = current === letter;
+                  return (
+                    <label
+                      key={letter}
+                      className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm transition ${
+                        selected
+                          ? "border-primary bg-primary/10"
+                          : "border-border hover:bg-muted/40"
+                      } ${graded ? "cursor-default" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name={q.id}
+                        value={letter}
+                        checked={selected}
+                        disabled={graded}
+                        onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                        className="mt-1"
+                      />
+                      <span><strong className="mr-1">{letter})</strong>{text}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <Textarea
+                className="mt-3"
+                rows={3}
+                disabled={graded}
+                value={current}
+                onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+              />
+            )}
             {fb && (
               <div className="mt-3 rounded-md border border-border bg-muted/40 p-3 text-sm">
                 <span className={`font-semibold ${fb.score >= 70 ? "text-gold" : fb.score >= 40 ? "text-primary" : "text-destructive"}`}>
@@ -108,7 +141,7 @@ export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | nul
       })}
       {!graded && (
         <Button onClick={handleSubmit} disabled={grading} className="bg-primary text-primary-foreground">
-          {grading && <Loader2 className="mr-2 size-4 animate-spin" />} Submit for AI grading
+          {grading && <Loader2 className="mr-2 size-4 animate-spin" />} Submit quiz
         </Button>
       )}
     </div>
