@@ -103,12 +103,12 @@ export const KB_BANK: BankItem[] = [
     "q": "A client wants JMAC to completely handle their lead generation, funnels, and performance marketing. Which program is the right fit?",
     "options": {
       "A": "Sales Implementation Program",
-      "B": "Marketing Implementation Program",
+      "B": "Lead Generation Services",
       "C": "Profit Pro Max",
       "D": "Quantum"
     },
     "correct": "B",
-    "explanation": "Marketing Implementation Program is a 4-month done-for-you service where JMAC handles the lead generation, funnel architecture, and campaign setup."
+    "explanation": "Lead Generation Services is a 4-month done-for-you service where JMAC handles the lead generation, funnel architecture, and campaign setup."
   },
   {
     "id": "kb-10",
@@ -129,7 +129,7 @@ export const KB_BANK: BankItem[] = [
       "A": "Sales Implementation Program",
       "B": "Profit Pro Evening",
       "C": "Quantum",
-      "D": "Marketing Implementation Program"
+      "D": "Lead Generation Services"
     },
     "correct": "C",
     "explanation": "Quantum is the 1-year, highly customized one-to-one mentorship program with founder Jitesh Manwani."
@@ -264,7 +264,7 @@ export const KB_BANK: BankItem[] = [
       "D": "To teach salespeople how to make cold calls."
     },
     "correct": "B",
-    "explanation": "Events like Profit Pro Max are not the final product; they act as a \"filtering and belief mechanism\" to find serious owners for Sales Implementation Program / Marketing Implementation Program."
+    "explanation": "Events like Profit Pro Max are not the final product; they act as a \"filtering and belief mechanism\" to find serious owners for Sales Implementation Program / Lead Generation Services."
   },
   {
     "id": "kb-23",
