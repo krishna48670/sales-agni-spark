@@ -147,7 +147,7 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
     <Card className="space-y-3 p-5">
       <h3 className="display text-lg">Upload CSV</h3>
       <p className="text-xs text-muted-foreground">
-        Expected columns (case-insensitive): <strong>name</strong>, <strong>phone</strong>, business, source, notes. Rows missing name or phone are skipped.
+        Columns recognised (case-insensitive): <strong>date, time, name, email, mobile, industry, turnover</strong> — plus business, source, notes. Newest rows are imported first. Rows missing name or mobile are skipped.
       </p>
       <Label className="block">
         <input
