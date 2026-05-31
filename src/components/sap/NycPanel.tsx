@@ -18,6 +18,7 @@ export function NycPanel() {
   const [active, setActive] = useState<any>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const violations = useFocusGuard(!!active);
 
   const open = async (p: any) => {
     setBusy(true);
