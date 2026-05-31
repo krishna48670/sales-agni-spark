@@ -923,3 +923,389 @@ export const PPM_BANK: BankItem[] = [
 ];
 
 export const BANKS: Record<string, BankItem[]> = { kb: KB_BANK, sip: SIP_BANK, lgs: LGS_BANK, ppm: PPM_BANK };
+
+// ============================================================================
+// OBJECTION HANDLING — RUBRIC BANKS
+// Trainee writes a free-form response; AI grades against must-hit/bonus/red-flags.
+// ============================================================================
+
+export const OBJECTION_SIP_BANK: RubricItem[] = [
+  {
+    id: "obj-sip-1",
+    q: "Four months with two calls a week? I don't have that kind of time.",
+    must_hit: [
+      "Two 90-minute online calls/week plus one monthly full-day offline session",
+      "Owner and team build the systems together",
+      "The time invested reduces the daily sales firefighting and owner-dependency that is currently eating their time",
+      "Jitesh personally runs both calls",
+      "It is implementation done WITH them — replacing wasted effort, not adding to it",
+    ],
+    bonus: ["Reframes 'no time' as the exact symptom Sales Implementation Program cures"],
+    red_flags: ["Dismisses the concern", "Pretends it is low-effort"],
+  },
+  {
+    id: "obj-sip-2",
+    q: "Why pay you for this? I could just hire a good sales manager or an agency.",
+    must_hit: [
+      "A sales manager is costly, is one person's opinion, and usually brings no systems",
+      "Sales Implementation Program installs proven systems: hiring funnel, SIM-based CRM, Sales Call Analyzer, pipeline, follow-up",
+      "Trains the team AND the owner so the capability stays permanently in the business",
+      "Building an asset, not outsourcing",
+      "Execution is verified",
+    ],
+    bonus: ["Notes a manager can quit and take the knowledge; systems don't"],
+    red_flags: ["Bad-mouths managers", "No systems-vs-individual contrast"],
+  },
+  {
+    id: "obj-sip-3",
+    q: "I've done sales training before. My team forgot it within a week.",
+    must_hit: [
+      "Sales Implementation Program is implementation, not training",
+      "Execution is verified, not assumed",
+      "Proof is submitted via forms reviewed by the JMAC team",
+      "Sales Call Analyzer checks real calls against the training",
+      "4 months of repetition (learn → attempt → fail → correct → retry → internalise) builds permanent behaviour",
+    ],
+    bonus: ["Names the verification mechanism specifically (forms + Call Analyzer)"],
+    red_flags: ["Just says 'ours is better' without a verification or accountability mechanism"],
+  },
+  {
+    id: "obj-sip-4",
+    q: "What's the actual investment? And why isn't the price on your website?",
+    must_hit: [
+      "Price isn't public by design — it is shared on the Clarity Call after understanding fit",
+      "Transparent that some costs are separate third-party items: SIM CRM ~₹15k/10 users; Meta ad spend for hiring ~₹5–7k per candidate; extra offline attendees ~₹2k",
+      "Framed against ROI — the goal is to double profits in 12 months",
+    ],
+    bonus: ["Offers to book the Clarity Call as the next step"],
+    red_flags: ["Quotes a made-up program fee", "Hides the third-party costs"],
+  },
+  {
+    id: "obj-sip-5",
+    q: "What if I train my salespeople and they quit? I've thrown money away.",
+    must_hit: [
+      "New joiners on the sales team count as a new batch entry, so the training isn't wasted",
+      "The systems (CRM, pipeline, hiring funnel, scripts) stay in the business",
+      "The company isn't dependent on any one person",
+      "New hires can be trained straight into the system",
+    ],
+    bonus: ["Reframes attrition as a reason TO systemise, not a risk"],
+    red_flags: ["No answer to the 'systems stay' point"],
+  },
+  {
+    id: "obj-sip-6",
+    q: "My business is unique. A generic sales system won't fit how we sell.",
+    must_hit: [
+      "The SIM-based CRM adapts to how THEIR business sells with custom stages (Discussion, Proposal, Negotiation, Demo, Decision)",
+      "Starts with a Deep Dive Business Audit with Jitesh Manwani",
+      "Frameworks proven across manufacturing, distribution, services, healthcare, finance",
+      "It is customised, not one-size-fits-all",
+    ],
+    bonus: ["Cites diverse client results across industries"],
+    red_flags: ["Claims one-size-fits-all", "Can't address customisation"],
+  },
+  {
+    id: "obj-sip-7",
+    q: "Will Jitesh actually be involved, or do I get a junior coach for four months?",
+    must_hit: [
+      "Jitesh personally takes both weekly online sessions (Sales Training + Implementation)",
+      "JM on-call access — his personal number shared on Day 1",
+      "Deep Dive Audit with Jitesh",
+      "Private WhatsApp group with the client's team + JMAC team + Jitesh",
+    ],
+    bonus: ["Frames it as unusually high direct access for a program of this scale"],
+    red_flags: ["Vague answer", "Says it is mostly junior staff"],
+  },
+  {
+    id: "obj-sip-8",
+    q: "How do I know this actually grows sales and isn't just adding more process and paperwork?",
+    must_hit: [
+      "Builds revenue-driving systems: quality hiring, trained closers, a tracked pipeline, disciplined follow-up, KPI dashboards",
+      "Verifies execution",
+      "Backed by proof: Rajni Singh ₹0→₹30L/month, Sayali ₹45L/month, Vicky 50% jump, Shiv Offset 40% growth",
+      "Promise to double profits in 12 months",
+      "30-day money-back guarantee de-risks it",
+    ],
+    bonus: ["Mentions the ROI calculator"],
+    red_flags: ["Vague promises with no metrics or proof"],
+  },
+  {
+    id: "obj-sip-9",
+    q: "I'm busy running the company. Can't I just put my sales team through it and stay out?",
+    must_hit: [
+      "No — the owner must participate",
+      "The program works with the owner AND the team; the owner is accountable and present in sessions",
+      "It is a stated requirement (and a disqualifier otherwise)",
+      "Owner involvement is what makes results stick and reduces owner-dependency over time",
+    ],
+    bonus: ["Positions owner presence as the multiplier, not a burden"],
+    red_flags: ["Agrees the owner can stay out"],
+  },
+  {
+    id: "obj-sip-10",
+    q: "And if it doesn't work for me?",
+    must_hit: [
+      "30-day money-back guarantee",
+      "Within those 30 days they get a 45-min personal 1:1 (with their team), 7 online sessions (90 min each), and 1 full-day offline session, then decide",
+      "Phrase: 'alignment is discovered, not assumed'",
+    ],
+    bonus: ["Frames the 30 days as a real trial of value, not a leap of faith"],
+    red_flags: ["Hedges or adds conditions to the guarantee"],
+  },
+];
+
+export const OBJECTION_LGS_BANK: RubricItem[] = [
+  {
+    id: "obj-lgs-1",
+    q: "I've burned money on marketing agencies before and got nothing. Why would you be any different?",
+    must_hit: [
+      "Agencies just run ads and dump raw leads",
+      "Lead Generation Services is a complete done-for-you system: strategy → lead magnet → landing page → creatives → ad management → follow-up automation → tracking — OR a dedicated outreach resource",
+      "Focus is on QUALITY leads, not volume",
+      "Full transparency via tracked metrics",
+      "30-day money-back de-risks it",
+    ],
+    bonus: ["Names Lead Sheet Pro scoring/filtering or CPL/CPQL tracking", "Mentions weekly optimisation recommendations"],
+    red_flags: ["Just says 'we're better' with no system or quality explanation", "Bad-mouths agencies without substance"],
+  },
+  {
+    id: "obj-lgs-2",
+    q: "Is the ad budget included in your fee? I want to know my real total cost.",
+    must_hit: [
+      "Ad spend is NOT included — it is paid by the client directly to the platform",
+      "The service fee covers the work",
+      "Budget is decided mutually on the strategy call based on the client's goals/scale",
+      "The client controls the spend",
+      "States this upfront and honestly",
+    ],
+    bonus: ["For the outreach model, notes the LinkedIn Sales Navigator subscription is also separate"],
+    red_flags: ["Says ad spend is included", "Dodges the cost question", "Invents a number"],
+  },
+  {
+    id: "obj-lgs-3",
+    q: "I sell to manufacturers and OEMs. Your Facebook and Instagram ads won't reach those buyers.",
+    must_hit: [
+      "Agrees that's true for B2B/high-ticket where social ads underperform",
+      "Recommends the Outreach-Based model — a dedicated resource doing LinkedIn Sales Navigator prospecting",
+      "Matches the model to how the buyer actually buys",
+    ],
+    bonus: ["Mentions Dream 100 list, daily prospecting workflow, multi-touch message sequences, or ~2–3 meetings/week"],
+    red_flags: ["Pushes ad-based anyway", "Treats both models as identical"],
+  },
+  {
+    id: "obj-lgs-4",
+    q: "How do I know I'll get quality leads and not a list of tyre-kickers who can't afford me?",
+    must_hit: [
+      "Quality is engineered, not hoped for",
+      "Quality-focused targeting",
+      "Messaging tuned to repel low-quality leads",
+      "Lead Sheet Pro scoring and filtering, auto-qualifying questions",
+      "Nurturing leads until they are offer-ready — client isn't handed raw leads",
+    ],
+    bonus: ["Distinguishes cost-per-qualified-lead (CPQL) from raw CPL"],
+    red_flags: ["Guarantees every lead will buy", "No mechanism described"],
+  },
+  {
+    id: "obj-lgs-5",
+    q: "If you do everything for me, won't I be totally dependent on you the moment the 4 months end?",
+    must_hit: [
+      "Systems, funnels, automations, Lead Sheet Pro and template library stay with the client",
+      "Ad model: team gets a training mini-sprint; Outreach model: a coordinator is trained alongside the dedicated resource — so it continues after",
+      "Client ends up owning the engine",
+    ],
+    bonus: ["Frames it as building a durable asset, not renting leads"],
+    red_flags: ["Implies they'll need to keep paying forever", "No handover or training mentioned"],
+  },
+  {
+    id: "obj-lgs-6",
+    q: "Why a 4-month commitment? Just get me leads next week.",
+    must_hit: [
+      "Leads can begin fairly quickly",
+      "A predictable, quality system needs iteration — testing creatives/audiences, optimising the funnel, building follow-up — which takes time",
+      "4 months builds a durable engine",
+      "Goal is ~2X leads/pipeline in 12 months, not a one-off spike",
+    ],
+    bonus: ["Notes a quick burst of cheap, low-quality leads is exactly what they're trying to avoid"],
+    red_flags: ["Promises an instant flood of leads next week"],
+  },
+  {
+    id: "obj-lgs-7",
+    q: "So who actually does the work — me, my team, or you? I don't have time to run ads.",
+    must_hit: [
+      "It is a service, not a course",
+      "Ad-Based = 100% done-for-you; JMAC builds and runs everything; client only approves/gives inputs",
+      "Outreach-Based = a dedicated JMAC resource prospects daily; the client's coordinator learns alongside",
+      "Client is not left to do it themselves",
+    ],
+    bonus: ["Cleanly distinguishes the two models without confusing them"],
+    red_flags: ["Says the client has to run it themselves", "Mixes up the two models"],
+  },
+  {
+    id: "obj-lgs-8",
+    q: "What's my protection if this doesn't work?",
+    must_hit: [
+      "30-day money-back guarantee — full refund, no questions asked",
+      "Positioned as starting risk-free",
+    ],
+    bonus: ["Pairs the guarantee with the tracked metrics so they can see progress objectively"],
+    red_flags: ["Hedges the guarantee", "Invents conditions"],
+  },
+  {
+    id: "obj-lgs-9",
+    q: "Honestly my problem isn't getting leads — it's that leads come in and then die. Does this fix follow-up?",
+    must_hit: [
+      "Yes — follow-up is a core deliverable",
+      "DFY nurture system: WhatsApp flows, email sequences, 14–21 day follow-up cadence, voice-note scripts, hot-lead extraction",
+      "All automated via WhatsApp API, CRM, alerts, lead recycling",
+      "Lead Sheet Pro adds team follow-up accountability",
+    ],
+    bonus: ["Acknowledges this is the most common and most expensive leak"],
+    red_flags: ["Only talks about generating leads", "Ignores the follow-up question"],
+  },
+  {
+    id: "obj-lgs-10",
+    q: "Realistically, what numbers can I expect? Give me something concrete.",
+    must_hit: [
+      "Sets honest, system-based expectations",
+      "Outreach KPIs: ~50 leads saved/wk, 30 connection requests, 20 follow-ups, 5 conversations, 2–3 meetings booked/wk",
+      "Ad model: quality leads flowing with tracked CPL/CPQL — goal 2X in 12 months",
+      "Results depend on offer, spend and the client's follow-through",
+    ],
+    bonus: ["Cites real proof (client overwhelmed with leads; clinic getting hundreds of patients)"],
+    red_flags: ["Guarantees a specific revenue figure or 'X lakhs in month one'"],
+  },
+];
+
+export const OBJECTION_PPM_BANK: RubricItem[] = [
+  {
+    id: "obj-ppm-1",
+    q: "It's one day. What can I realistically change in my business from a single day?",
+    must_hit: [
+      "It is a practical full-day implementation workshop (9–6), not a motivation seminar",
+      "They leave with the 5K Model roadmap: ideal customer, irresistible offer, where to promote, where to sell, follow-up",
+      "Clarity on sales systems, hiring, and modern marketing",
+      "Workbook plus lifetime recording access to implement after",
+      "Outcome: clear direction and frameworks to start applying the same day",
+    ],
+    bonus: ["Notes in-person learning is deeper (role-plays, whiteboarding, energy of the room)"],
+    red_flags: ["Claims one day alone will double revenue", "Calls it 'just information'"],
+  },
+  {
+    id: "obj-ppm-2",
+    q: "Why pay ₹4,999 when there's endless free content on YouTube and Instagram?",
+    must_hit: [
+      "Free content is generic and scattered",
+      "This is structured, sequenced implementation built for ₹1Cr+ owners",
+      "Workbook, frameworks, networking, and (VIP) direct access",
+      "Role-plays and Q&A you can't get from videos",
+      "Low-risk investment backed by a 100% money-back guarantee",
+      "One system fix pays back many times ₹4,999",
+    ],
+    bonus: ["Gives a quick ROI frame relative to their revenue"],
+    red_flags: ["Rudely dismisses free content", "No ROI framing"],
+  },
+  {
+    id: "obj-ppm-3",
+    q: "What's the real difference between the ₹4,999 and ₹9,999 ticket — am I just paying double for a photo?",
+    must_hit: [
+      "Standard = full access to all sessions + meals + workbook",
+      "VIP adds premium seating, priority entry, the exclusive Inner Circle Lunch with JM, opportunity to share the stage with JM, a photo with JM, exclusive networking with speakers and top owners",
+      "VIP is about proximity and access to JM and serious owners",
+      "Both are 1+1",
+    ],
+    bonus: ["Helps the prospect self-select based on how much direct access they want"],
+    red_flags: ["Says there's no real difference"],
+  },
+  {
+    id: "obj-ppm-4",
+    q: "I already do ₹1Cr+. Won't this be basic stuff I already know?",
+    must_hit: [
+      "Built specifically for ₹1Cr+ owners scaling to ₹5–10Cr",
+      "About systemising sales, hiring and marketing — which most owners at that level haven't done",
+      "Not beginner theory",
+      "The 5K Model and implementation focus target exactly that plateau",
+      "Personalised attention applies it to THEIR business",
+    ],
+    bonus: ["Acknowledges the concern respectfully before answering"],
+    red_flags: ["Gets defensive", "Doesn't address the 'too basic' worry"],
+  },
+  {
+    id: "obj-ppm-5",
+    q: "I can't give up a full Sunday — that's a working day for me.",
+    must_hit: [
+      "Acknowledges it",
+      "Working IN the business every day is the exact reason they're stuck and founder-dependent",
+      "One day to build systems that reduce daily firefighting",
+      "Can bring a key person (1+1) so the team learns too",
+      "Lifetime recording access covers anything missed",
+    ],
+    bonus: ["Notes the cost of NOT stepping out to work ON the business"],
+    red_flags: ["Dismisses the time concern"],
+  },
+  {
+    id: "obj-ppm-6",
+    q: "Will this even apply to my industry? I'm a [manufacturer / distributor / retailer].",
+    must_hit: [
+      "Frameworks work across manufacturing, service, real estate/high-ticket, retail/ecom, distribution and B2B",
+      "500+ owners across 50+ industries",
+      "The principles (ideal customer, offer, channels, sales, follow-up) are universal",
+      "Personalised attention tailors them to their business",
+    ],
+    bonus: ["References the breadth of industries/owners trained as proof"],
+    red_flags: ["Over-promises guaranteed industry-specific results"],
+  },
+  {
+    id: "obj-ppm-7",
+    q: "I went to a business seminar once and nothing changed. How is this different?",
+    must_hit: [
+      "Most seminars are motivation; Profit Pro Max is a practical implementation workshop",
+      "They build/define systems using frameworks + the workbook + lifetime recordings + (VIP) direct access",
+      "Hands-on: role-plays, whiteboarding",
+      "Backed by a 100% money-back guarantee — zero risk to test the difference",
+    ],
+    bonus: ["Distinguishes 'what the coach says' from 'what you realise and implement'"],
+    red_flags: ["Trashes other coaches", "Gives no concrete differentiator"],
+  },
+  {
+    id: "obj-ppm-8",
+    q: "Is the money-back guarantee genuine, or is there fine print?",
+    must_hit: [
+      "Genuine 100% money-back guarantee — if they don't find it helpful, full refund, no questions asked",
+      "Payment is secure via Razorpay",
+      "Instant confirmation and GST invoice available",
+    ],
+    bonus: ["Uses the guarantee to remove the decision risk entirely"],
+    red_flags: ["Hedges", "Invents conditions that aren't real"],
+  },
+  {
+    id: "obj-ppm-9",
+    q: "Is this whole event just a sales pitch to upsell me into your bigger program?",
+    must_hit: [
+      "Honest framing — Profit Pro Max stands on its own",
+      "They leave with frameworks, the workbook, and clarity they can implement themselves",
+      "At the end, IF they want handholding, the 4-month Sales Implementation Program is an option, not an obligation",
+      "Value is delivered on the day regardless",
+    ],
+    bonus: ["Names the Sales Implementation Program openly rather than hiding it"],
+    red_flags: ["Denies any upsell exists", "Is evasive", "Hard-pitches the program"],
+  },
+  {
+    id: "obj-ppm-10",
+    q: "Why should I trust Jitesh? What actually makes him qualified?",
+    must_hit: [
+      "MBA with 13+ years building and scaling businesses",
+      "500+ owners trained (30,000+ across the brand)",
+      "Clients have generated ₹100Cr+ in revenue across 50+ industries",
+      "Trusted by enterprises like ITC, Tata International and TBZ",
+      "Real documented case studies",
+    ],
+    bonus: ["Points to specific named success stories (Rajni, Sayali, Vicky)"],
+    red_flags: ["Vague hype with no proof points"],
+  },
+];
+
+export const RUBRIC_BANKS: Record<string, RubricItem[]> = {
+  objection_sip: OBJECTION_SIP_BANK,
+  objection_lgs: OBJECTION_LGS_BANK,
+  objection_ppm: OBJECTION_PPM_BANK,
+};
