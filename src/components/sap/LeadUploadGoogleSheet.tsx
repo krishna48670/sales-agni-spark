@@ -48,7 +48,7 @@ export function LeadUploadGoogleSheet({ onImported }: { onImported: () => void }
       <h3 className="display text-lg">Import from Google Sheet</h3>
       <p className="text-xs text-muted-foreground">
         Paste a Google Sheets URL. The sheet must be accessible to the connected Google account. First tab is used.
-        Expected columns (case-insensitive): <strong>name</strong>, <strong>phone</strong>, business, source, notes.
+        Expected columns: <strong>date, time, name, email, mobile number, industry, turnover</strong>. Newest leads are imported first.
       </p>
       <div className="space-y-2">
         <Label>Google Sheet URL</Label>
@@ -72,11 +72,11 @@ export function LeadUploadGoogleSheet({ onImported }: { onImported: () => void }
             <div className="max-h-48 overflow-auto rounded border bg-background text-xs">
               <table className="w-full">
                 <thead className="bg-muted/50">
-                  <tr><th className="p-2 text-left">Name</th><th className="p-2 text-left">Phone</th><th className="p-2 text-left">Business</th></tr>
+                  <tr><th className="p-2 text-left">Date/Time</th><th className="p-2 text-left">Name</th><th className="p-2 text-left">Email</th><th className="p-2 text-left">Phone</th><th className="p-2 text-left">Industry</th><th className="p-2 text-left">Turnover</th></tr>
                 </thead>
                 <tbody>
                   {preview.normalized.slice(0, 5).map((r: any, i: number) => (
-                    <tr key={i} className="border-t"><td className="p-2">{r.lead_name}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.business || "—"}</td></tr>
+                    <tr key={i} className="border-t"><td className="p-2">{r.lead_date || "—"}{r.lead_time ? ` ${r.lead_time}` : ""}</td><td className="p-2">{r.lead_name}</td><td className="p-2">{r.lead_email || "—"}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.business || "—"}</td><td className="p-2">{r.turnover || "—"}</td></tr>
                   ))}
                 </tbody>
               </table>
