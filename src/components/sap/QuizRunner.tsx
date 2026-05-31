@@ -69,6 +69,7 @@ export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | nul
 
   return (
     <div className="space-y-4">
+      {!graded && <FocusBanner violations={violations} />}
       {graded && attempt.ai_score !== null && (
         <Card className="border-primary/40 bg-primary/10 p-5">
           <div className="flex items-baseline justify-between">
