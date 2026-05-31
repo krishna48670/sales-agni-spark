@@ -24,7 +24,13 @@ function normalizeHeaderKey(value: string): string {
 }
 
 type NormLead = { lead_name: string; phone: string; business: string; source: string; notes: string };
+type NormLead = { lead_name: string; phone: string; business: string; source: string; notes: string; lead_date: string; lead_time: string; lead_email: string; turnover: string; lead_submitted_at: string | null };
 type NormLeadWithKey = NormLead & { _sortKey: number };
+
+function splitDateTime(dateStr: string, timeStr: string): { date: string; time: string } {
+  const m = dateStr.match(/^(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/);
+  return { date: m?.[1] ?? dateStr, time: timeStr || m?.[2] || "" };
+}
 
 function parseLeadDate(dateStr: string, timeStr: string): number {
   if (!dateStr) return 0;
@@ -62,9 +68,14 @@ function normalize(row: Record<string, string>): NormLeadWithKey | null {
   if (!lead_name || !phone) return null;
   const email = pick("email");
   const turnover = pick("turnover");
+  const rawDate = pick("date");
+  const rawTime = pick("time");
+  const { date: lead_date, time: lead_time } = splitDateTime(rawDate, rawTime);
+  const sortKey = parseLeadDate(rawDate, rawTime);
   const baseNotes = pick("notes");
   const extras: string[] = [];
   if (email) extras.push(`Email: ${email}`);
+  if (lead_date) extras.push(`Date: ${lead_date}${lead_time ? ` ${lead_time}` : ""}`);
   if (turnover) extras.push(`Turnover: ${turnover}`);
   const notes = [baseNotes, extras.join(" | ")].filter(Boolean).join(" — ");
   return {
@@ -73,7 +84,12 @@ function normalize(row: Record<string, string>): NormLeadWithKey | null {
     business: pick("business"),
     source: pick("source") || "CSV Upload",
     notes,
-    _sortKey: parseLeadDate(pick("date"), pick("time")),
+    lead_date,
+    lead_time,
+    lead_email: email,
+    turnover,
+    lead_submitted_at: sortKey > 0 ? new Date(sortKey).toISOString() : null,
+    _sortKey: sortKey,
   };
 }
 
