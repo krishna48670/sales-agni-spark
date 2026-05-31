@@ -100,12 +100,12 @@ function Scorecard({ sc }: { sc: any }) {
     sc.verdict === "promising" ? "text-primary bg-primary/15 border-primary/40" :
     sc.verdict === "needs_more_time" ? "text-amber-500 bg-amber-500/15 border-amber-500/40" :
     "text-destructive bg-destructive/15 border-destructive/40";
-  const verdictLabel = ({
+  const verdictLabel: string = ({
     trainable: "TRAINABLE — Hire",
     promising: "PROMISING — Keep watching",
     needs_more_time: "NEEDS MORE TIME",
     not_a_fit: "NOT A FIT",
-  } as const)[sc.verdict as keyof any] ?? sc.verdict;
+  } as Record<string, string>)[sc.verdict] ?? String(sc.verdict);
 
   const rows = [
     { label: "Follow-up discipline", note: `${b.followUp.called}/${b.followUp.totalDrops} leads called · ${b.followUp.fastRate}% under 4min`, ...b.followUp },
