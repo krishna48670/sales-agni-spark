@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getGateway, DEFAULT_MODEL, REASONING_MODEL } from "./ai-gateway.server";
 
 type QuizSpec = {
-  kind: "kb" | "sip" | "lgs" | "topic" | "ppm" | "objection" | "nyc";
+  kind: "kb" | "sip" | "lgs" | "topic" | "ppm" | "objection" | "objection_sip" | "objection_lgs" | "objection_ppm" | "nyc";
   numQuestions: number;
   context: string;
 };
@@ -71,6 +71,79 @@ Return ONLY valid JSON (no markdown):
 
   const parsed = GradeSchema.parse(parseJson(text));
   return parsed;
+}
+
+const RubricGradeSchema = z.object({
+  perAnswer: z.array(
+    z.object({
+      id: z.string(),
+      score: z.number(),
+      missed_must_hits: z.array(z.string()).default([]),
+      hit_bonuses: z.array(z.string()).default([]),
+      red_flags_triggered: z.array(z.string()).default([]),
+      coaching: z.string().default(""),
+    }),
+  ),
+  overallScore: z.number(),
+  summary: z.string(),
+});
+
+export async function gradeObjectionRubric(args: {
+  kind: string;
+  items: { id: string; q: string; must_hit: string[]; bonus: string[]; red_flags: string[] }[];
+  answers: { id: string; a: string }[];
+  productFacts: string;
+}) {
+  const gateway = getGateway();
+  const prompt = `You are an experienced sales coach grading objection-handling responses from a new salesperson at JMAC Sales.
+
+PRODUCT FACTS (ground truth — only this is true):
+${args.productFacts}
+
+For each objection below, score the trainee's free-form response 0–100 using this rubric:
+- Start from how many MUST-HIT points are covered (weight ~70). Each missed must-hit is a meaningful deduction.
+- Add credit for BONUS points covered (weight ~20).
+- Subtract heavily for any RED FLAGS present (≈ −20 to −30 each).
+Score 0 for empty, nonsense, or off-topic answers. Be strict but fair — this is sales, real conversations.
+
+Objections and answers:
+${args.items
+  .map((it) => {
+    const a = args.answers.find((x) => x.id === it.id)?.a ?? "";
+    return `--- ${it.id} ---
+OBJECTION: ${it.q}
+MUST-HIT: ${JSON.stringify(it.must_hit)}
+BONUS: ${JSON.stringify(it.bonus)}
+RED FLAGS: ${JSON.stringify(it.red_flags)}
+TRAINEE ANSWER: ${a || "(no answer)"}`;
+  })
+  .join("\n\n")}
+
+Return ONLY valid JSON (no markdown, no commentary) with this exact shape:
+{"perAnswer":[{"id":"obj-...","score":0-100,"missed_must_hits":["..."],"hit_bonuses":["..."],"red_flags_triggered":["..."],"coaching":"one tight sentence of coaching"}, ...],"overallScore":0-100,"summary":"two-sentence overall coaching summary"}`;
+
+  const { text } = await generateText({
+    model: gateway(REASONING_MODEL),
+    prompt,
+  });
+  const parsed = RubricGradeSchema.parse(parseJson(text));
+  const perAnswer = parsed.perAnswer.map((p) => {
+    const parts: string[] = [];
+    if (p.missed_must_hits.length) parts.push(`Missed: ${p.missed_must_hits.join("; ")}.`);
+    if (p.red_flags_triggered.length) parts.push(`Red flags: ${p.red_flags_triggered.join("; ")}.`);
+    if (p.hit_bonuses.length) parts.push(`Bonus: ${p.hit_bonuses.join("; ")}.`);
+    if (p.coaching) parts.push(p.coaching);
+    return {
+      id: p.id,
+      score: p.score,
+      feedback: parts.join(" ") || "Reviewed.",
+      missed_must_hits: p.missed_must_hits,
+      hit_bonuses: p.hit_bonuses,
+      red_flags_triggered: p.red_flags_triggered,
+      coaching: p.coaching,
+    };
+  });
+  return { perAnswer, overallScore: parsed.overallScore, summary: parsed.summary };
 }
 
 export async function generateNycQuestions(prospect: {

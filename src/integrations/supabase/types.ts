@@ -526,7 +526,17 @@ export type Database = {
       account_status: "pending" | "approved" | "rejected"
       app_role: "admin" | "trainee"
       day_status: "locked" | "unlocked" | "completed"
-      quiz_kind: "kb" | "sip" | "lgs" | "topic" | "ppm" | "objection" | "nyc"
+      quiz_kind:
+        | "kb"
+        | "sip"
+        | "lgs"
+        | "topic"
+        | "ppm"
+        | "objection"
+        | "nyc"
+        | "objection_sip"
+        | "objection_lgs"
+        | "objection_ppm"
       upload_kind:
         | "script_10sec"
         | "call_recording"
@@ -662,7 +672,18 @@ export const Constants = {
       account_status: ["pending", "approved", "rejected"],
       app_role: ["admin", "trainee"],
       day_status: ["locked", "unlocked", "completed"],
-      quiz_kind: ["kb", "sip", "lgs", "topic", "ppm", "objection", "nyc"],
+      quiz_kind: [
+        "kb",
+        "sip",
+        "lgs",
+        "topic",
+        "ppm",
+        "objection",
+        "nyc",
+        "objection_sip",
+        "objection_lgs",
+        "objection_ppm",
+      ],
       upload_kind: [
         "script_10sec",
         "call_recording",

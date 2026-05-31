@@ -1,40 +1,91 @@
-## Goal
+# Spread Objection Handling Across 3 Days
 
-Use **your own curated questions and answers** for Day 5/6/7 quizzes instead of AI-generated ones. The format stays the same (short-answer, AI-graded), but the question pool comes from your Google Doc.
+Objection handling is one skill, but the rubric is heavy and product-specific. Splitting it gives trainees room to focus on one product at a time.
 
-- Day 5 — Sales Knowledge Base: 30 questions
-- Day 6 — Sales Implementation Program (SIP): 15 questions
-- Day 7 — Lead Generation Services (LGS): 15 questions
+## New day schedule
 
-Other quizzes (topic, PPM, objection) keep their current AI-generated flow — unchanged.
+```
+Day 12 — Objection Handling: Sales Implementation Program (10 scenarios)
+Day 13 — Objection Handling: Lead Generation Services   (10 scenarios)
+Day 14 — Objection Handling: Profit Pro Max             (10 scenarios)
+Day 15 — Catch-Up + Daily Discipline   (was Day 13)
+Day 16 — Self Review — Brutal Honesty  (was Day 14)
+Day 17 — Presentation Day              (was Day 15)
+```
 
-## Steps
+The course grows from 15 days to 17 days. Everything after Day 12 shifts by +2.
 
-1. **Link the Google Docs connector** so I can read your doc. You'll get a one-click connect prompt.
-2. **Read all three tabs** of the doc (`t.9i4lput100dy`, `t.4ihos61gq5qc`, `t.rwbszyabju97`) and extract the Q&A pairs.
-3. **Create `src/lib/quiz-bank.ts`** — a static file holding all three banks with this shape per item:
-   ```
-   { id, q, referenceAnswer }
-   ```
-   Easy to edit later when you tweak wording.
-4. **Update `startQuiz`** (`src/lib/sap.functions.ts`):
-   - For `kb`, `sip`, `lgs` → load from the bank instead of calling `generateQuiz`. Shuffle order each attempt so trainees can't memorise positions.
-   - Bump `quizSize`: SIP 10→15, LGS 10→15. KB stays 30.
-   - Strip `referenceAnswer` before saving to the DB (trainees only see `{id, q}`).
-5. **Improve grading** (`src/lib/ai.server.ts`):
-   - When a quiz attempt has reference answers (we'll pass them through the new server function), the AI grader gets them as the marking key — tighter, more consistent scores than "grade against vague context".
-6. **Re-seed Day 5/6/7** in the `days` table so the quizzes appear correctly linked. (Already linked — just verify.)
+## New quiz kinds
 
-## Technical notes
+Add three product-scoped objection kinds so each day has its own bank and rubric:
 
-- Curated bank is a plain TS file, not a DB table — fastest to maintain, no migration needed, and edits show up instantly.
-- AI grading still runs (you wanted AI to catch lazy / copy-paste answers), but with the reference key it becomes a real marking scheme rather than free-form judgment.
-- Anti-cheat focus guard, scorecard, and existing UI all stay as-is.
+- `objection_sip` — 10 SIP objections (S1–S10)
+- `objection_lgs` — 10 LGS objections (L1–L10)
+- `objection_ppm` — 10 Profit Pro Max objections (P1–P10)
 
-## One question for you
+The old generic `objection` kind is retired from the curriculum (kept in the enum so historical attempts still resolve).
 
-Each bank has more questions than a trainee sees per attempt — except KB where the count matches (30/30).
+## Question bank + grading
 
-For SIP (15 available) and LGS (15 available): should every trainee answer **all 15** every attempt, or do you want me to keep a larger bank in the doc and pick a random subset? Going off your message, all 15 every time seems intended — confirm and I'll proceed that way.
+Each scenario is stored verbatim from your spec with three rubric fields:
 
-After you approve, I'll link Google Docs and pull the questions.
+- `must_hit` — points the answer MUST cover
+- `bonus` — points that earn extra credit
+- `red_flags` — phrases/positions that lose points
+
+The trainee types a free-form response per objection (no MCQs — this is a sales skill, not a knowledge check).
+
+Grading uses the existing Lovable AI gateway, but with an **objection-specific rubric prompt** that:
+
+1. For each answer, scores **0–100** based on:
+   - % of `must_hit` items covered (weight ~70)
+   - `bonus` items covered (weight ~20)
+   - `red_flags` present subtract heavily (weight ~−25 each)
+2. Returns per-answer feedback: which must-hits were missed, which red flags triggered, one line of coaching.
+3. Final score = average across the 10 scenarios. Pass bar = 70.
+
+Grading runs as a single batched AI call per submission (one call, 10 scenarios), so cost stays low and feedback is consistent.
+
+## Quiz rules (unchanged)
+
+The existing tab-switch / no-internet / no-AI quiz rules screen already applies to all quizzes — these three days inherit it automatically. Trainees see the QuizRules gate before they can start.
+
+## Admin scorecard
+
+The 15-day overall scorecard you asked for earlier picks up the three new objection-handling scores automatically (it pulls from `quiz_attempts` by day). Objection handling carries extra weight in the "hard worker / follow-through" composite since it tests resilience, not memory.
+
+---
+
+## Technical details
+
+### Database
+- Migration: insert Days 12, 13, 14 with `quiz_kind = 'objection_sip' | 'objection_lgs' | 'objection_ppm'`; renumber existing Days 13/14/15 to 15/16/17.
+- Extend the `quiz_kind` enum with the three new values (keep `objection` for back-compat).
+
+### `src/lib/quiz-bank.ts`
+- Add `OBJECTION_SIP_BANK`, `OBJECTION_LGS_BANK`, `OBJECTION_PPM_BANK` — each item: `{ id, q, must_hit[], bonus[], red_flags[] }`. No `options` / `correct`, so the existing `isBank` MCQ path is skipped.
+
+### `src/lib/sap.functions.ts`
+- Extend `QuizKind` zod enum with the three new kinds.
+- `quizSize` → 10 for each.
+- `quizContext` → product-specific facts block (prices, dates, models, guarantees) from your spec, so grading is grounded.
+- `startQuiz` loads the rubric bank (questions only, stripping `must_hit/bonus/red_flags` before sending to client) and stores the full rubric server-side on the attempt row.
+- `submitQuiz` detects rubric-style banks and routes to a new `gradeObjectionRubric()` instead of MCQ grading or the generic `gradeQuiz()`.
+
+### `src/lib/ai.server.ts`
+- Add `gradeObjectionRubric({ kind, items, answers, productFacts })` — one Gemini/GPT call with a strict rubric prompt that returns `{ overallScore, perAnswer: [{ id, score, missed_must_hits, hit_bonuses, red_flags_triggered, coaching }], summary }`.
+
+### `src/components/sap/QuizRunner.tsx`
+- For rubric-style questions: render a textarea (already does this for non-MCQ). On the results screen, show the structured feedback (missed must-hits, red flags, coaching) under each answer.
+
+### `src/routes/_authenticated.day.$day.tsx`
+- `QUIZ_LABELS` gets: `objection_sip → "Objection Handling — Sales Implementation Program"`, `objection_lgs → "Objection Handling — Lead Generation Services"`, `objection_ppm → "Objection Handling — Profit Pro Max"`.
+
+### Files touched
+- migration (new)
+- `src/lib/quiz-bank.ts`
+- `src/lib/sap.functions.ts`
+- `src/lib/ai.server.ts`
+- `src/components/sap/QuizRunner.tsx`
+- `src/routes/_authenticated.day.$day.tsx`
+- `src/routes/index.tsx` (copy refresh — mentions the 3 objection days)
