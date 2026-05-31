@@ -129,25 +129,55 @@ export async function fetchGoogleSheetRows(spreadsheetId: string): Promise<{
 
 // Loose header → canonical field mapping
 const FIELD_ALIASES: Record<string, string[]> = {
-  lead_name: ["lead_name", "name", "full name", "full_name", "lead name", "contact", "contact name"],
-  phone: ["phone", "phone number", "mobile", "contact number", "phone_no", "phoneno"],
-  business: ["business", "company", "business name", "company name", "org", "organization"],
+  lead_name: ["lead_name", "name", "full name", "full_name", "lead name", "contact", "contact name", "customer name", "client name"],
+  phone: ["phone", "phone number", "mobile", "mobile number", "mobile no", "mobile_no", "contact number", "phone_no", "phoneno", "whatsapp", "whatsapp number"],
+  business: ["business", "company", "business name", "company name", "org", "organization", "industry", "category", "vertical"],
   source: ["source", "lead source", "channel"],
   notes: ["notes", "remarks", "comments", "description"],
+  email: ["email", "email id", "email_id", "emailid", "e-mail", "mail"],
+  turnover: ["turnover", "annual turnover", "revenue", "annual revenue", "company turnover"],
+  date: ["date", "lead date", "submission date", "submitted on", "created at", "created", "timestamp"],
+  time: ["time", "lead time", "submission time"],
 };
 
-export function normalizeLeadRow(row: Record<string, string>): {
+export type NormalizedLead = {
   lead_name: string;
   phone: string;
   business: string;
   source: string;
   notes: string;
-} | null {
+  _sortKey: number; // parsed date/time millis (higher = more recent); 0 if unknown
+};
+
+function parseLeadDate(dateStr: string, timeStr: string): number {
+  if (!dateStr) return 0;
+  // Try native parse first.
+  const direct = Date.parse(`${dateStr} ${timeStr}`.trim());
+  if (!Number.isNaN(direct)) return direct;
+  // Try DD/MM/YYYY or DD-MM-YYYY
+  const m = dateStr.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (m) {
+    const dd = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10) - 1;
+    let yyyy = parseInt(m[3], 10);
+    if (yyyy < 100) yyyy += 2000;
+    const t = Date.UTC(yyyy, mm, dd);
+    const timeMs = (() => {
+      const tm = timeStr.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (!tm) return 0;
+      return (parseInt(tm[1], 10) * 3600 + parseInt(tm[2], 10) * 60 + (tm[3] ? parseInt(tm[3], 10) : 0)) * 1000;
+    })();
+    return t + timeMs;
+  }
+  return 0;
+}
+
+export function normalizeLeadRow(row: Record<string, string>): NormalizedLead | null {
   const lower: Record<string, string> = {};
   for (const [k, v] of Object.entries(row)) lower[k.toLowerCase().trim()] = v;
 
   const pick = (field: string): string => {
-    for (const alias of FIELD_ALIASES[field]) {
+    for (const alias of FIELD_ALIASES[field] ?? []) {
       if (lower[alias] !== undefined && lower[alias] !== "") return lower[alias];
     }
     return "";
@@ -156,12 +186,22 @@ export function normalizeLeadRow(row: Record<string, string>): {
   const lead_name = pick("lead_name");
   const phone = pick("phone");
   if (!lead_name || !phone) return null;
+
+  const email = pick("email");
+  const turnover = pick("turnover");
+  const baseNotes = pick("notes");
+  const extras: string[] = [];
+  if (email) extras.push(`Email: ${email}`);
+  if (turnover) extras.push(`Turnover: ${turnover}`);
+  const notes = [baseNotes, extras.join(" | ")].filter(Boolean).join(" — ");
+
   return {
     lead_name,
     phone,
     business: pick("business"),
     source: pick("source") || "Upload",
-    notes: pick("notes"),
+    notes,
+    _sortKey: parseLeadDate(pick("date"), pick("time")),
   };
 }
 

@@ -28,19 +28,36 @@ export const parseGoogleSheet = createServerFn({ method: "POST" })
     if (!id) throw new Error("Could not find spreadsheet ID in URL");
     const { headers, rows, sheetTitle } = await fetchGoogleSheetRows(id);
 
-    const normalized: ReturnType<typeof normalizeLeadRow>[] = [];
+    const normalized: Array<{
+      lead_name: string; phone: string; business: string; source: string; notes: string;
+    }> = [];
     const skipped: { row: number; reason: string }[] = [];
+    const withKeys: Array<{ n: ReturnType<typeof normalizeLeadRow>; originalIndex: number }> = [];
     rows.forEach((r, i) => {
       const n = normalizeLeadRow(r);
-      if (!n) skipped.push({ row: i + 2, reason: "Missing lead_name or phone" });
-      else normalized.push(n);
+      if (!n) skipped.push({ row: i + 2, reason: "Missing name or mobile number" });
+      else withKeys.push({ n, originalIndex: i });
     });
+
+    // Sort newest-first: by parsed date desc, fallback to original row order desc (later rows first).
+    withKeys.sort((a, b) => {
+      const ak = a.n?._sortKey ?? 0;
+      const bk = b.n?._sortKey ?? 0;
+      if (bk !== ak) return bk - ak;
+      return b.originalIndex - a.originalIndex;
+    });
+
+    for (const { n } of withKeys) {
+      if (!n) continue;
+      const { _sortKey, ...rest } = n;
+      normalized.push(rest);
+    }
 
     return {
       sheetTitle,
       headers,
       previewRows: rows.slice(0, 5),
-      normalized: normalized.filter(Boolean),
+      normalized,
       skipped,
       total: normalized.length,
     };
