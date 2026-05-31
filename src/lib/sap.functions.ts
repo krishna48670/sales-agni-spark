@@ -76,25 +76,7 @@ export const getDay = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error || !day) throw new Error("Day not found");
 
-    // gate: previous day must be completed
-    if (day.day_number > 1) {
-      const { data: prev } = await supabase
-        .from("days")
-        .select("id")
-        .eq("day_number", day.day_number - 1)
-        .maybeSingle();
-      if (prev) {
-        const { data: prevProg } = await supabase
-          .from("day_progress")
-          .select("status")
-          .eq("user_id", userId)
-          .eq("day_id", prev.id)
-          .maybeSingle();
-        if (prevProg?.status !== "completed") {
-          throw new Error(`Day ${day.day_number - 1} must be completed first.`);
-        }
-      }
-    }
+    // Testing: all days are open, no gating.
 
     // upsert in_progress
     const { data: existing } = await supabase
