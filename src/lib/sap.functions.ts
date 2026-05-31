@@ -1,7 +1,6 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   generateNycQuestions,
@@ -9,6 +8,18 @@ import {
   gradeQuiz,
   transcribeAndScoreScript,
 } from "./ai.server";
+
+// TEST-MODE: stub middleware — no auth required, provides admin context.
+const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
+  async ({ next }) =>
+    next({
+      context: {
+        supabase: supabaseAdmin,
+        userId: "00000000-0000-0000-0000-000000000000",
+        claims: {} as Record<string, unknown>,
+      },
+    }),
+);
 
 /* ---------- profile/me ---------- */
 export const getMe = createServerFn({ method: "GET" }).handler(async () => {
