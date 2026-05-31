@@ -1,5 +1,5 @@
-import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
+
 import { Flame, LayoutGrid, ClipboardList, Phone, UserCog, Shield, LogOut } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -8,33 +8,17 @@ import { Button } from "@/components/ui/button";
 import { LeadDropBanner } from "@/components/sap/LeadDropBanner";
 
 export const Route = createFileRoute("/_authenticated")({
-  beforeLoad: async ({ location }) => {
-    if (typeof window === "undefined") return;
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/login", search: { next: location.pathname } as never });
-  },
-  loader: ({ context }) => context.queryClient.ensureQueryData(meQueryOptions),
   component: AuthLayout,
 });
 
 function AuthLayout() {
   const { data: me } = useMe();
   const navigate = useNavigate();
-  const path = useRouterState({ select: (s) => s.location.pathname });
-
-  useEffect(() => {
-    if (!me) return;
-    if (!me.isApproved && !path.startsWith("/pending")) {
-      navigate({ to: "/pending", replace: true });
-    }
-  }, [me, path, navigate]);
 
   const signOut = async () => {
     await supabase.auth.signOut();
     navigate({ to: "/login", replace: true });
   };
-
-  if (!me?.isApproved) return <Outlet />;
 
   return (
     <div className="fire-bg min-h-screen">
@@ -49,10 +33,10 @@ function AuthLayout() {
             <NavLink to="/pad" icon={ClipboardList}>PAD</NavLink>
             <NavLink to="/leads" icon={Phone}>Leads</NavLink>
             <NavLink to="/settings" icon={UserCog}>Settings</NavLink>
-            {me.isAdmin && <NavLink to="/admin" icon={Shield}>Admin</NavLink>}
+            <NavLink to="/admin" icon={Shield}>Admin</NavLink>
           </nav>
           <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-muted-foreground sm:inline">{me.profile?.full_name ?? me.profile?.email}</span>
+            <span className="hidden text-xs text-muted-foreground sm:inline">{me?.profile?.full_name ?? me?.profile?.email ?? ""}</span>
             <Button size="sm" variant="ghost" onClick={signOut}><LogOut className="size-4" /></Button>
           </div>
         </div>
