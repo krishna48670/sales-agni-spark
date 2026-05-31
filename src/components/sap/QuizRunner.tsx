@@ -31,7 +31,7 @@ export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | nul
     setLoading(true);
     try {
       const res = await start({ data: { kind: kind as any, day_id: dayId ?? null } });
-      setAttempt(res.attempt as Attempt);
+      setAttempt(res.attempt as unknown as Attempt);
     } catch (e: any) { toast.error(e.message); }
     finally { setLoading(false); }
   };
