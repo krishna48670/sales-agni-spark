@@ -14,12 +14,20 @@ import {
 export const getMe = createServerFn({ method: "GET" }).handler(async () => {
   return {
     userId: "test-user",
-    profile: { status: "approved" },
+    profile: {
+      status: "approved" as const,
+      full_name: "Test User",
+      email: "test@example.com",
+      phone: "",
+      working_hours_start: 9,
+      working_hours_end: 18,
+    },
     roles: ["admin", "trainee"],
     isAdmin: true,
     isApproved: true,
   };
 });
+
 
 
 export const updateProfile = createServerFn({ method: "POST" })
