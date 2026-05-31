@@ -14,6 +14,11 @@ const LeadRowSchema = z.object({
   business: z.string().max(200).optional().default(""),
   source: z.string().max(60).optional().default("Upload"),
   notes: z.string().max(1000).optional().default(""),
+  lead_date: z.string().max(60).optional().default(""),
+  lead_time: z.string().max(60).optional().default(""),
+  lead_email: z.string().max(200).optional().default(""),
+  turnover: z.string().max(120).optional().default(""),
+  lead_submitted_at: z.string().datetime().nullable().optional().default(null),
 });
 
 const ImportInput = z.object({
@@ -29,7 +34,7 @@ export const parseGoogleSheet = createServerFn({ method: "POST" })
     const { headers, rows, sheetTitle } = await fetchGoogleSheetRows(id);
 
     const normalized: Array<{
-      lead_name: string; phone: string; business: string; source: string; notes: string;
+      lead_name: string; phone: string; business: string; source: string; notes: string; lead_date: string; lead_time: string; lead_email: string; turnover: string; lead_submitted_at: string | null;
     }> = [];
     const skipped: { row: number; reason: string }[] = [];
     const withKeys: Array<{ n: ReturnType<typeof normalizeLeadRow>; originalIndex: number }> = [];
@@ -82,7 +87,7 @@ export const importLeads = createServerFn({ method: "POST" })
     const { data: insertedLeads, error: lErr } = await supabaseAdmin
       .from("leads_pool")
       .insert(data.rows.map((r) => ({ ...r, active: true })))
-      .select("id, lead_name, phone, business, source, notes");
+      .select("id, lead_name, phone, business, source, notes, lead_date, lead_time, lead_email, turnover, lead_submitted_at");
     if (lErr) throw new Error(lErr.message);
     if (!insertedLeads) throw new Error("Failed to insert leads");
 
@@ -137,7 +142,7 @@ export const listAssignments = createServerFn({ method: "GET" }).handler(async (
   const userIds = [...new Set(assignments.map((a) => a.assigned_user_id))];
 
   const [{ data: leads }, { data: profiles }] = await Promise.all([
-    supabaseAdmin.from("leads_pool").select("id, lead_name, phone, business").in("id", leadIds),
+    supabaseAdmin.from("leads_pool").select("id, lead_name, phone, business, lead_email, turnover, lead_date, lead_time").in("id", leadIds),
     supabaseAdmin.from("profiles").select("id, full_name, email").in("id", userIds),
   ]);
 
@@ -151,4 +156,14 @@ export const listAssignments = createServerFn({ method: "GET" }).handler(async (
       trainee: profileMap.get(a.assigned_user_id) ?? null,
     })),
   };
+});
+
+export const listImportedLeads = createServerFn({ method: "GET" }).handler(async () => {
+  const { data } = await supabaseAdmin
+    .from("leads_pool")
+    .select("*")
+    .order("lead_submitted_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(500);
+  return { leads: data ?? [] };
 });

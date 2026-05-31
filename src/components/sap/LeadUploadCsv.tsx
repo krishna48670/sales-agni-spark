@@ -23,8 +23,13 @@ function normalizeHeaderKey(value: string): string {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-type NormLead = { lead_name: string; phone: string; business: string; source: string; notes: string };
+type NormLead = { lead_name: string; phone: string; business: string; source: string; notes: string; lead_date: string; lead_time: string; lead_email: string; turnover: string; lead_submitted_at: string | null };
 type NormLeadWithKey = NormLead & { _sortKey: number };
+
+function splitDateTime(dateStr: string, timeStr: string): { date: string; time: string } {
+  const m = dateStr.match(/^(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/);
+  return { date: m?.[1] ?? dateStr, time: timeStr || m?.[2] || "" };
+}
 
 function parseLeadDate(dateStr: string, timeStr: string): number {
   if (!dateStr) return 0;
@@ -62,9 +67,14 @@ function normalize(row: Record<string, string>): NormLeadWithKey | null {
   if (!lead_name || !phone) return null;
   const email = pick("email");
   const turnover = pick("turnover");
+  const rawDate = pick("date");
+  const rawTime = pick("time");
+  const { date: lead_date, time: lead_time } = splitDateTime(rawDate, rawTime);
+  const sortKey = parseLeadDate(rawDate, rawTime);
   const baseNotes = pick("notes");
   const extras: string[] = [];
   if (email) extras.push(`Email: ${email}`);
+  if (lead_date) extras.push(`Date: ${lead_date}${lead_time ? ` ${lead_time}` : ""}`);
   if (turnover) extras.push(`Turnover: ${turnover}`);
   const notes = [baseNotes, extras.join(" | ")].filter(Boolean).join(" — ");
   return {
@@ -73,7 +83,12 @@ function normalize(row: Record<string, string>): NormLeadWithKey | null {
     business: pick("business"),
     source: pick("source") || "CSV Upload",
     notes,
-    _sortKey: parseLeadDate(pick("date"), pick("time")),
+    lead_date,
+    lead_time,
+    lead_email: email,
+    turnover,
+    lead_submitted_at: sortKey > 0 ? new Date(sortKey).toISOString() : null,
+    _sortKey: sortKey,
   };
 }
 
@@ -123,17 +138,22 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
     const text = await f.text();
     const rows = parseCsv(text);
     setRawRows(rows);
-    const withKey: NormLeadWithKey[] = [];
+    const withKey: Array<{ n: NormLeadWithKey; originalIndex: number }> = [];
     let skip = 0;
     rows.forEach((r, idx) => {
       const n = normalize(r);
-      if (n) withKey.push(n);
+      if (n) withKey.push({ n, originalIndex: idx });
       else skip++;
-      void idx;
     });
     // Newest-first: by parsed date desc, then by original row position desc.
-    withKey.sort((a, b) => b._sortKey - a._sortKey);
-    const norm: NormLead[] = withKey.map(({ _sortKey, ...rest }) => rest);
+    withKey.sort((a, b) => {
+      if (b.n._sortKey !== a.n._sortKey) return b.n._sortKey - a.n._sortKey;
+      return b.originalIndex - a.originalIndex;
+    });
+    const norm: NormLead[] = withKey.map(({ n }) => {
+      const { _sortKey, ...rest } = n;
+      return rest;
+    });
     setNormalized(norm);
     setSkipped(skip);
   };
@@ -175,11 +195,11 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
             <div className="mt-2 max-h-48 overflow-auto rounded border bg-background text-xs">
               <table className="w-full">
                 <thead className="bg-muted/50">
-                  <tr><th className="p-2 text-left">Name</th><th className="p-2 text-left">Phone</th><th className="p-2 text-left">Business</th></tr>
+                  <tr><th className="p-2 text-left">Date/Time</th><th className="p-2 text-left">Name</th><th className="p-2 text-left">Email</th><th className="p-2 text-left">Phone</th><th className="p-2 text-left">Industry</th><th className="p-2 text-left">Turnover</th></tr>
                 </thead>
                 <tbody>
                   {normalized.slice(0, 5).map((r, i) => (
-                    <tr key={i} className="border-t"><td className="p-2">{r.lead_name}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.business || "—"}</td></tr>
+                    <tr key={i} className="border-t"><td className="p-2">{r.lead_date || "—"}{r.lead_time ? ` ${r.lead_time}` : ""}</td><td className="p-2">{r.lead_name}</td><td className="p-2">{r.lead_email || "—"}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.business || "—"}</td><td className="p-2">{r.turnover || "—"}</td></tr>
                   ))}
                 </tbody>
               </table>

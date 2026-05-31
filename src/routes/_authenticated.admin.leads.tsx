@@ -79,8 +79,9 @@ function AdminLeads() {
                   <div>
                     <p className="font-medium">{l.lead_name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {l.phone} · {l.business || "—"} · {l.source}
+                      {l.phone}{l.lead_email ? ` · ${l.lead_email}` : ""} · {l.business || "—"}{l.turnover ? ` · ${l.turnover}` : ""} · {l.source}
                     </p>
+                    {(l.lead_date || l.lead_time) && <p className="text-xs text-muted-foreground">{l.lead_date}{l.lead_time ? ` ${l.lead_time}` : ""}</p>}
                   </div>
                   <span className={`text-xs ${l.active ? "text-gold" : "text-muted-foreground"}`}>
                     {l.active ? "active" : "inactive"}

@@ -150,8 +150,18 @@ export type NormalizedLead = {
   business: string;
   source: string;
   notes: string;
+  lead_date: string;
+  lead_time: string;
+  lead_email: string;
+  turnover: string;
+  lead_submitted_at: string | null;
   _sortKey: number; // parsed date/time millis (higher = more recent); 0 if unknown
 };
+
+function splitDateTime(dateStr: string, timeStr: string): { date: string; time: string } {
+  const m = dateStr.match(/^(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/);
+  return { date: m?.[1] ?? dateStr, time: timeStr || m?.[2] || "" };
+}
 
 function parseLeadDate(dateStr: string, timeStr: string): number {
   if (!dateStr) return 0;
@@ -194,9 +204,14 @@ export function normalizeLeadRow(row: Record<string, string>): NormalizedLead | 
 
   const email = pick("email");
   const turnover = pick("turnover");
+  const rawDate = pick("date");
+  const rawTime = pick("time");
+  const { date: lead_date, time: lead_time } = splitDateTime(rawDate, rawTime);
+  const sortKey = parseLeadDate(rawDate, rawTime);
   const baseNotes = pick("notes");
   const extras: string[] = [];
   if (email) extras.push(`Email: ${email}`);
+  if (lead_date) extras.push(`Date: ${lead_date}${lead_time ? ` ${lead_time}` : ""}`);
   if (turnover) extras.push(`Turnover: ${turnover}`);
   const notes = [baseNotes, extras.join(" | ")].filter(Boolean).join(" — ");
 
@@ -206,13 +221,18 @@ export function normalizeLeadRow(row: Record<string, string>): NormalizedLead | 
     business: pick("business"),
     source: pick("source") || "Upload",
     notes,
-    _sortKey: parseLeadDate(pick("date"), pick("time")),
+    lead_date,
+    lead_time,
+    lead_email: email,
+    turnover,
+    lead_submitted_at: sortKey > 0 ? new Date(sortKey).toISOString() : null,
+    _sortKey: sortKey,
   };
 }
 
 export function composeLeadEmail(opts: {
   traineeName: string;
-  lead: { lead_name: string; phone: string; business: string; source: string; notes: string };
+  lead: { lead_name: string; phone: string; business: string; source: string; notes: string; lead_email?: string; turnover?: string; lead_date?: string; lead_time?: string };
 }): { subject: string; html: string; text: string } {
   const { traineeName, lead } = opts;
   const subject = `New Lead Assigned: ${lead.lead_name}`;
@@ -222,7 +242,10 @@ A new lead has been assigned to you.
 
 Lead Name: ${lead.lead_name}
 Phone: ${lead.phone}
+Email: ${lead.lead_email || "—"}
 Business: ${lead.business || "—"}
+Date/Time: ${lead.lead_date || "—"}${lead.lead_time ? ` ${lead.lead_time}` : ""}
+Turnover: ${lead.turnover || "—"}
 Source: ${lead.source || "—"}
 Notes: ${lead.notes || "—"}
 
@@ -240,7 +263,10 @@ Sales Agni Spark Team`;
       <tbody>
         ${row("Lead Name", lead.lead_name)}
         ${row("Phone", lead.phone)}
+        ${row("Email", lead.lead_email || "—")}
         ${row("Business", lead.business || "—")}
+        ${row("Date/Time", `${lead.lead_date || "—"}${lead.lead_time ? ` ${lead.lead_time}` : ""}`)}
+        ${row("Turnover", lead.turnover || "—")}
         ${row("Source", lead.source || "—")}
         ${row("Notes", lead.notes || "—")}
       </tbody>
