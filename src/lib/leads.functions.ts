@@ -83,13 +83,18 @@ export const importLeads = createServerFn({ method: "POST" })
       throw new Error("No approved trainees to assign leads to.");
     }
 
-    // Insert leads.
-    const { data: insertedLeads, error: lErr } = await supabaseAdmin
-      .from("leads_pool")
-      .insert(data.rows.map((r) => ({ ...r, active: true })))
-      .select("id, lead_name, phone, business, source, notes, lead_date, lead_time, lead_email, turnover, lead_submitted_at");
-    if (lErr) throw new Error(lErr.message);
-    if (!insertedLeads) throw new Error("Failed to insert leads");
+    // Insert leads in batches to avoid payload/row limits.
+    const BATCH = 500;
+    const insertedLeads: Array<{ id: string; lead_name: string; phone: string; business: string | null; source: string | null; notes: string | null; lead_date: string | null; lead_time: string | null; lead_email: string | null; turnover: string | null; lead_submitted_at: string | null }> = [];
+    for (let i = 0; i < data.rows.length; i += BATCH) {
+      const chunk = data.rows.slice(i, i + BATCH).map((r) => ({ ...r, active: true }));
+      const { data: ins, error: lErr } = await supabaseAdmin
+        .from("leads_pool")
+        .insert(chunk)
+        .select("id, lead_name, phone, business, source, notes, lead_date, lead_time, lead_email, turnover, lead_submitted_at");
+      if (lErr) throw new Error(lErr.message);
+      if (ins) insertedLeads.push(...(ins as typeof insertedLeads));
+    }
 
     // Read & advance rotation cursor.
     const { data: state } = await supabaseAdmin
