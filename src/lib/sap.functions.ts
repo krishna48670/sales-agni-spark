@@ -185,9 +185,9 @@ export const startQuiz = createServerFn({ method: "POST" })
     if (existing) {
       // Strip answer key from any stored bank questions before returning.
       const qs = (existing.questions as unknown as Array<Record<string, unknown>>) ?? [];
-      const safe = qs.map((q) => {
+      const safe: Array<{ id: string; q: string; options?: Record<string, string> }> = qs.map((q) => {
         const { correct: _c, explanation: _e, ...rest } = q as BankItem & Record<string, unknown>;
-        return rest;
+        return rest as { id: string; q: string; options?: Record<string, string> };
       });
       return { attempt: { ...existing, questions: safe } };
     }
@@ -210,7 +210,9 @@ export const startQuiz = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw new Error(error.message);
-    const safeQuestions = bankQs ? stripAnswers(bankQs) : (inserted.questions as unknown);
+    const safeQuestions: Array<{ id: string; q: string; options?: Record<string, string> }> = bankQs
+      ? stripAnswers(bankQs)
+      : ((inserted.questions as unknown) as Array<{ id: string; q: string }>);
     return { attempt: { ...inserted, questions: safeQuestions } };
   });
 
