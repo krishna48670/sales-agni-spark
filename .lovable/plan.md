@@ -1,91 +1,61 @@
-# Spread Objection Handling Across 3 Days
+## Leads Pool: Upload + Auto-Distribute via Email
 
-Objection handling is one skill, but the rubric is heavy and product-specific. Splitting it gives trainees room to focus on one product at a time.
+### Admin UI (`/admin/leads`)
+New "Upload Leads" panel with two tabs:
+1. **CSV upload** — drag/drop a .csv file. Expected columns: `lead_name`, `phone`, `business`, `source`, `notes` (flexible header matching, case-insensitive). Preview first 5 rows before import.
+2. **Google Sheets link** — paste a Google Sheets URL. Parses the sheet via the connected Google Sheets connector (already linked) and reads the first tab.
 
-## New day schedule
+Both flows show parsed preview → "Import N leads" button → inserts into `leads_pool`.
 
-```
-Day 12 — Objection Handling: Sales Implementation Program (10 scenarios)
-Day 13 — Objection Handling: Lead Generation Services   (10 scenarios)
-Day 14 — Objection Handling: Profit Pro Max             (10 scenarios)
-Day 15 — Catch-Up + Daily Discipline   (was Day 13)
-Day 16 — Self Review — Brutal Honesty  (was Day 14)
-Day 17 — Presentation Day              (was Day 15)
-```
+Also adds:
+- Existing leads table with pagination, search, active/inactive toggle, delete.
+- "Assignments" tab showing each lead → assigned trainee, scheduled send time, status (scheduled / sent / failed).
 
-The course grows from 15 days to 17 days. Everything after Day 12 shifts by +2.
+### Distribution model
+- **Round-robin** across all `approved` trainees (ordered by `created_at`).
+- On import, each new lead gets:
+  - `assigned_user_id` — next trainee in rotation (rotation state stored per-import or via global counter table).
+  - `scheduled_send_at` — `now() + random(0..24h)` (random minute granularity).
+  - `status` = `scheduled`.
 
-## New quiz kinds
+### Email delivery
+- Gmail connector (`google_mail`) used to send from `jiteshmanwani@gmail.com` (the connected account).
+- Server route `/api/public/hooks/dispatch-lead-emails` runs every 5 minutes via `pg_cron`. Picks all `scheduled` assignments with `scheduled_send_at <= now()`, sends each via Gmail API, marks `sent` (or `failed` with error).
+- Email content: trainee gets lead details (name, phone, business, source, notes) + assignment note: "A new lead has been assigned to you. Please call within 24 hours and log the outcome in your Sales Implementation Program dashboard."
+- Subject: `New Lead Assigned: {lead_name}`.
 
-Add three product-scoped objection kinds so each day has its own bank and rubric:
+### Database changes (migration)
+1. New table `lead_assignments`:
+   - `lead_id` → `leads_pool.id`
+   - `assigned_user_id` → `profiles.id`
+   - `scheduled_send_at timestamptz`
+   - `sent_at timestamptz nullable`
+   - `status text` ('scheduled' | 'sent' | 'failed')
+   - `error text nullable`
+   - RLS: admins all; trainees see their own.
+2. New table `lead_import_state` (single row) to track round-robin cursor.
+3. Enable INSERT/UPDATE/DELETE for admins on `leads_pool` (currently locked).
+4. Schedule pg_cron job calling the dispatch route every 5 min.
 
-- `objection_sip` — 10 SIP objections (S1–S10)
-- `objection_lgs` — 10 LGS objections (L1–L10)
-- `objection_ppm` — 10 Profit Pro Max objections (P1–P10)
+### Server functions (`src/lib/leads.functions.ts`)
+- `parseGoogleSheet({ url })` — admin-only, fetches sheet via Google Sheets gateway, returns rows.
+- `importLeads({ rows })` — admin-only, inserts into `leads_pool`, creates `lead_assignments` with round-robin user + random send time.
+- `listAssignments({ filters })` — admin view.
 
-The old generic `objection` kind is retired from the curriculum (kept in the enum so historical attempts still resolve).
+### Server route (`src/routes/api/public/hooks/dispatch-lead-emails.ts`)
+- Auth: `apikey` header = Supabase anon key.
+- Picks due assignments, sends via Gmail gateway (`google_mail/users/me/messages/send` with base64url RFC2822), updates status.
 
-## Question bank + grading
+### Files to create/edit
+- `supabase/migrations/...sql` — tables, grants, RLS, pg_cron.
+- `src/lib/leads.functions.ts` — server functions.
+- `src/lib/leads.server.ts` — helpers (sheet parsing, email composing).
+- `src/routes/api/public/hooks/dispatch-lead-emails.ts` — cron dispatcher.
+- `src/routes/_authenticated.admin.leads.tsx` — extend with upload + assignments tabs.
+- `src/components/admin/LeadUploadCsv.tsx`, `LeadUploadGoogleSheet.tsx`, `LeadAssignmentsTable.tsx`.
 
-Each scenario is stored verbatim from your spec with three rubric fields:
-
-- `must_hit` — points the answer MUST cover
-- `bonus` — points that earn extra credit
-- `red_flags` — phrases/positions that lose points
-
-The trainee types a free-form response per objection (no MCQs — this is a sales skill, not a knowledge check).
-
-Grading uses the existing Lovable AI gateway, but with an **objection-specific rubric prompt** that:
-
-1. For each answer, scores **0–100** based on:
-   - % of `must_hit` items covered (weight ~70)
-   - `bonus` items covered (weight ~20)
-   - `red_flags` present subtract heavily (weight ~−25 each)
-2. Returns per-answer feedback: which must-hits were missed, which red flags triggered, one line of coaching.
-3. Final score = average across the 10 scenarios. Pass bar = 70.
-
-Grading runs as a single batched AI call per submission (one call, 10 scenarios), so cost stays low and feedback is consistent.
-
-## Quiz rules (unchanged)
-
-The existing tab-switch / no-internet / no-AI quiz rules screen already applies to all quizzes — these three days inherit it automatically. Trainees see the QuizRules gate before they can start.
-
-## Admin scorecard
-
-The 15-day overall scorecard you asked for earlier picks up the three new objection-handling scores automatically (it pulls from `quiz_attempts` by day). Objection handling carries extra weight in the "hard worker / follow-through" composite since it tests resilience, not memory.
-
----
-
-## Technical details
-
-### Database
-- Migration: insert Days 12, 13, 14 with `quiz_kind = 'objection_sip' | 'objection_lgs' | 'objection_ppm'`; renumber existing Days 13/14/15 to 15/16/17.
-- Extend the `quiz_kind` enum with the three new values (keep `objection` for back-compat).
-
-### `src/lib/quiz-bank.ts`
-- Add `OBJECTION_SIP_BANK`, `OBJECTION_LGS_BANK`, `OBJECTION_PPM_BANK` — each item: `{ id, q, must_hit[], bonus[], red_flags[] }`. No `options` / `correct`, so the existing `isBank` MCQ path is skipped.
-
-### `src/lib/sap.functions.ts`
-- Extend `QuizKind` zod enum with the three new kinds.
-- `quizSize` → 10 for each.
-- `quizContext` → product-specific facts block (prices, dates, models, guarantees) from your spec, so grading is grounded.
-- `startQuiz` loads the rubric bank (questions only, stripping `must_hit/bonus/red_flags` before sending to client) and stores the full rubric server-side on the attempt row.
-- `submitQuiz` detects rubric-style banks and routes to a new `gradeObjectionRubric()` instead of MCQ grading or the generic `gradeQuiz()`.
-
-### `src/lib/ai.server.ts`
-- Add `gradeObjectionRubric({ kind, items, answers, productFacts })` — one Gemini/GPT call with a strict rubric prompt that returns `{ overallScore, perAnswer: [{ id, score, missed_must_hits, hit_bonuses, red_flags_triggered, coaching }], summary }`.
-
-### `src/components/sap/QuizRunner.tsx`
-- For rubric-style questions: render a textarea (already does this for non-MCQ). On the results screen, show the structured feedback (missed must-hits, red flags, coaching) under each answer.
-
-### `src/routes/_authenticated.day.$day.tsx`
-- `QUIZ_LABELS` gets: `objection_sip → "Objection Handling — Sales Implementation Program"`, `objection_lgs → "Objection Handling — Lead Generation Services"`, `objection_ppm → "Objection Handling — Profit Pro Max"`.
-
-### Files touched
-- migration (new)
-- `src/lib/quiz-bank.ts`
-- `src/lib/sap.functions.ts`
-- `src/lib/ai.server.ts`
-- `src/components/sap/QuizRunner.tsx`
-- `src/routes/_authenticated.day.$day.tsx`
-- `src/routes/index.tsx` (copy refresh — mentions the 3 objection days)
+### Notes / assumptions
+- The Gmail connector is connected to `jiteshmanwani@gmail.com` (builder account), so all emails go from that address — matches your request.
+- Google Sheets URL must be accessible to the connected Google account (already connected by you).
+- Random window = uniform random within next 24h per lead (per your choice).
+- No per-product (SIP/LGS/PPM) tagging on leads in v1 — can add later.
