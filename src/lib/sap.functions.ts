@@ -8,6 +8,7 @@ import {
   gradeQuiz,
   transcribeAndScoreScript,
 } from "./ai.server";
+import { BANKS, type BankItem } from "./quiz-bank";
 
 // TEST-MODE: stub middleware — no auth required, provides admin context.
 const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
@@ -110,8 +111,9 @@ function quizSize(kind: string) {
     case "kb":
       return 30;
     case "sip":
+      return 15;
     case "lgs":
-      return 10;
+      return 15;
     case "topic":
       return 10;
     case "ppm":
@@ -142,6 +144,29 @@ function quizContext(kind: string) {
   }
 }
 
+// Fisher–Yates
+function shuffle<T>(arr: T[]): T[] {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Build the per-attempt question payload sent to the client.
+// For curated MCQ banks (kb/sip/lgs) we ALSO embed the answer key on the
+// stored row (private to the server) but strip it before returning.
+function buildBankQuestions(kind: string): BankItem[] | null {
+  const bank = BANKS[kind];
+  if (!bank) return null;
+  return shuffle(bank);
+}
+
+function stripAnswers(items: BankItem[]) {
+  return items.map(({ id, q, options }) => ({ id, q, options }));
+}
+
 export const startQuiz = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ kind: QuizKind, day_id: z.string().uuid().nullable().optional() }))
@@ -157,13 +182,22 @@ export const startQuiz = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (existing) return { attempt: existing };
+    if (existing) {
+      // Strip answer key from any stored bank questions before returning.
+      const qs = (existing.questions as unknown as Array<Record<string, unknown>>) ?? [];
+      const safe: Array<{ id: string; q: string; options?: Record<string, string> }> = qs.map((q) => {
+        const { correct: _c, explanation: _e, ...rest } = q as BankItem & Record<string, unknown>;
+        return rest as { id: string; q: string; options?: Record<string, string> };
+      });
+      return { attempt: { ...existing, questions: safe } };
+    }
 
-    const questions = await generateQuiz({
+    const bankQs = buildBankQuestions(data.kind);
+    const questions = bankQs ?? (await generateQuiz({
       kind: data.kind,
       numQuestions: quizSize(data.kind),
       context: quizContext(data.kind),
-    });
+    }));
     const { data: inserted, error } = await supabase
       .from("quiz_attempts")
       .insert({
@@ -176,7 +210,10 @@ export const startQuiz = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw new Error(error.message);
-    return { attempt: inserted };
+    const safeQuestions: Array<{ id: string; q: string; options?: Record<string, string> }> = bankQs
+      ? stripAnswers(bankQs)
+      : ((inserted.questions as unknown) as Array<{ id: string; q: string }>);
+    return { attempt: { ...inserted, questions: safeQuestions } };
   });
 
 export const submitQuiz = createServerFn({ method: "POST" })
@@ -197,26 +234,64 @@ export const submitQuiz = createServerFn({ method: "POST" })
       .single();
     if (e1 || !attempt) throw new Error("Attempt not found");
 
-    const grade = await gradeQuiz({
-      kind: attempt.kind,
-      questions: attempt.questions as { id: string; q: string }[],
-      answers: data.answers,
-      context: quizContext(attempt.kind),
-    });
+    const storedQs = (attempt.questions as unknown as Array<Record<string, unknown>>) ?? [];
+    const isBank = storedQs.some((q) => "correct" in q && "options" in q);
+
+    let overallScore: number;
+    let perAnswer: { id: string; score: number; feedback: string }[];
+    let summary: string;
+
+    if (isBank) {
+      // Deterministic MCQ grading from the stored answer key.
+      const byId = new Map(
+        storedQs.map((q) => [String(q.id), q as unknown as BankItem]),
+      );
+      let correctCount = 0;
+      perAnswer = data.answers.map((a) => {
+        const item = byId.get(a.id);
+        if (!item) return { id: a.id, score: 0, feedback: "Question not found." };
+        const picked = (a.a || "").trim().toUpperCase().charAt(0);
+        const isCorrect = picked === item.correct;
+        if (isCorrect) correctCount += 1;
+        const chosenText = (item.options as Record<string, string>)[picked] ?? "(no answer)";
+        const correctText = item.options[item.correct];
+        return {
+          id: a.id,
+          score: isCorrect ? 100 : 0,
+          feedback: isCorrect
+            ? `Correct. ${item.explanation}`
+            : `Incorrect. You chose ${picked || "—"}) ${chosenText}. Correct answer: ${item.correct}) ${correctText}. ${item.explanation}`,
+        };
+      });
+      overallScore = data.answers.length
+        ? Math.round((correctCount / data.answers.length) * 100)
+        : 0;
+      summary = `${correctCount} / ${data.answers.length} correct.`;
+    } else {
+      const grade = await gradeQuiz({
+        kind: attempt.kind,
+        questions: storedQs as unknown as { id: string; q: string }[],
+        answers: data.answers,
+        context: quizContext(attempt.kind),
+      });
+      overallScore = grade.overallScore;
+      perAnswer = grade.perAnswer;
+      summary = grade.summary;
+    }
 
     const { error: e2 } = await supabase
       .from("quiz_attempts")
       .update({
         answers: data.answers,
-        ai_score: Math.round(grade.overallScore),
-        ai_feedback: grade.perAnswer,
-        ai_summary: grade.summary,
+        ai_score: Math.round(overallScore),
+        ai_feedback: perAnswer,
+        ai_summary: summary,
         status: "graded",
         graded_at: new Date().toISOString(),
       })
       .eq("id", attempt.id);
     if (e2) throw new Error(e2.message);
-    return { score: grade.overallScore, summary: grade.summary, perAnswer: grade.perAnswer };
+    return { score: overallScore, summary, perAnswer };
   });
 
 /* ---------- NYC research ---------- */
