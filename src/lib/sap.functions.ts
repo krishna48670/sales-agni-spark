@@ -369,7 +369,7 @@ export const submitNyc = createServerFn({ method: "POST" })
       kind: "nyc",
       questions: row.questions as { id: string; q: string }[],
       answers: data.answers,
-      context: `Prospect: ${prospect.company_name}. Business: ${prospect.business}. Their customers: ${prospect.customers}. Grade depth of research and whether the trainee found a concrete need that SIP can solve.`,
+      context: `Prospect: ${prospect.company_name}. Business: ${prospect.business}. Their customers: ${prospect.customers}. Grade depth of research and whether the trainee found a concrete need that the Sales Implementation Program can solve.`,
     });
 
     const { error: e2 } = await supabase
