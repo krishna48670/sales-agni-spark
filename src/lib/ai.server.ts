@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getGateway, DEFAULT_MODEL, REASONING_MODEL } from "./ai-gateway.server";
 
 type QuizSpec = {
-  kind: "kb" | "sip" | "lgs" | "topic" | "ppm" | "objection" | "nyc";
+  kind: "kb" | "sip" | "lgs" | "topic" | "ppm" | "objection" | "objection_sip" | "objection_lgs" | "objection_ppm" | "nyc";
   numQuestions: number;
   context: string;
 };
