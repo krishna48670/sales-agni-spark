@@ -53,12 +53,15 @@ export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | nul
 
   if (!attempt) {
     return (
-      <Card className="p-6 text-center">
-        <p className="text-sm text-muted-foreground">Ready when you are. AI will generate fresh questions.</p>
-        <Button onClick={begin} disabled={loading} className="mt-4 bg-primary text-primary-foreground">
-          {loading && <Loader2 className="mr-2 size-4 animate-spin" />} Start quiz
-        </Button>
-      </Card>
+      <div className="space-y-4">
+        <QuizRulesCard />
+        <Card className="p-6 text-center">
+          <p className="text-sm text-muted-foreground">Ready when you are. AI will generate fresh questions.</p>
+          <Button onClick={begin} disabled={loading} className="mt-4 bg-primary text-primary-foreground">
+            {loading && <Loader2 className="mr-2 size-4 animate-spin" />} Start quiz
+          </Button>
+        </Card>
+      </div>
     );
   }
 
