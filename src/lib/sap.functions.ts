@@ -8,6 +8,7 @@ import {
   gradeQuiz,
   transcribeAndScoreScript,
 } from "./ai.server";
+import { BANKS, type BankItem } from "./quiz-bank";
 
 // TEST-MODE: stub middleware — no auth required, provides admin context.
 const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
@@ -110,8 +111,9 @@ function quizSize(kind: string) {
     case "kb":
       return 30;
     case "sip":
+      return 15;
     case "lgs":
-      return 10;
+      return 15;
     case "topic":
       return 10;
     case "ppm":
@@ -142,6 +144,29 @@ function quizContext(kind: string) {
   }
 }
 
+// Fisher–Yates
+function shuffle<T>(arr: T[]): T[] {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Build the per-attempt question payload sent to the client.
+// For curated MCQ banks (kb/sip/lgs) we ALSO embed the answer key on the
+// stored row (private to the server) but strip it before returning.
+function buildBankQuestions(kind: string): BankItem[] | null {
+  const bank = BANKS[kind];
+  if (!bank) return null;
+  return shuffle(bank);
+}
+
+function stripAnswers(items: BankItem[]) {
+  return items.map(({ id, q, options }) => ({ id, q, options }));
+}
+
 export const startQuiz = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ kind: QuizKind, day_id: z.string().uuid().nullable().optional() }))
@@ -157,13 +182,22 @@ export const startQuiz = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (existing) return { attempt: existing };
+    if (existing) {
+      // Strip answer key from any stored bank questions before returning.
+      const qs = (existing.questions as unknown as Array<Record<string, unknown>>) ?? [];
+      const safe = qs.map((q) => {
+        const { correct: _c, explanation: _e, ...rest } = q as BankItem & Record<string, unknown>;
+        return rest;
+      });
+      return { attempt: { ...existing, questions: safe } };
+    }
 
-    const questions = await generateQuiz({
+    const bankQs = buildBankQuestions(data.kind);
+    const questions = bankQs ?? (await generateQuiz({
       kind: data.kind,
       numQuestions: quizSize(data.kind),
       context: quizContext(data.kind),
-    });
+    }));
     const { data: inserted, error } = await supabase
       .from("quiz_attempts")
       .insert({
@@ -176,7 +210,8 @@ export const startQuiz = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw new Error(error.message);
-    return { attempt: inserted };
+    const safeQuestions = bankQs ? stripAnswers(bankQs) : (inserted.questions as unknown);
+    return { attempt: { ...inserted, questions: safeQuestions } };
   });
 
 export const submitQuiz = createServerFn({ method: "POST" })
