@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 
 const FIELD_ALIASES: Record<string, string[]> = {
   lead_name: ["lead_name", "name", "full name", "full_name", "lead name", "contact", "contact name", "customer name", "client name"],
-  phone: ["phone", "phone number", "mobile", "mobile number", "mobile no", "mobile_no", "contact number", "phone_no", "phoneno", "whatsapp", "whatsapp number"],
+  phone: ["phone", "phone number", "mobile", "mobile number", "mobile no", "mobile no.", "mobile_no", "contact number", "phone_no", "phoneno", "whatsapp", "whatsapp number"],
   business: ["business", "company", "business name", "company name", "org", "organization", "industry", "category", "vertical"],
   source: ["source", "lead source", "channel"],
   notes: ["notes", "remarks", "comments", "description"],
@@ -19,34 +19,42 @@ const FIELD_ALIASES: Record<string, string[]> = {
   time: ["time", "lead time", "submission time"],
 };
 
+function normalizeHeaderKey(value: string): string {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 type NormLead = { lead_name: string; phone: string; business: string; source: string; notes: string };
 type NormLeadWithKey = NormLead & { _sortKey: number };
 
 function parseLeadDate(dateStr: string, timeStr: string): number {
   if (!dateStr) return 0;
-  const direct = Date.parse(`${dateStr} ${timeStr}`.trim());
-  if (!Number.isNaN(direct)) return direct;
-  const m = dateStr.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  const m = dateStr.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/);
   if (m) {
     const dd = parseInt(m[1], 10);
     const mm = parseInt(m[2], 10) - 1;
     let yyyy = parseInt(m[3], 10);
     if (yyyy < 100) yyyy += 2000;
     const t = Date.UTC(yyyy, mm, dd);
-    const tm = timeStr.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    const effectiveTime = timeStr || m[4] || "";
+    const tm = effectiveTime.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
     const timeMs = tm
       ? (parseInt(tm[1], 10) * 3600 + parseInt(tm[2], 10) * 60 + (tm[3] ? parseInt(tm[3], 10) : 0)) * 1000
       : 0;
     return t + timeMs;
   }
+  const direct = Date.parse(`${dateStr} ${timeStr}`.trim());
+  if (!Number.isNaN(direct)) return direct;
   return 0;
 }
 
 function normalize(row: Record<string, string>): NormLeadWithKey | null {
   const lower: Record<string, string> = {};
-  for (const [k, v] of Object.entries(row)) lower[k.toLowerCase().trim()] = (v ?? "").trim();
+  for (const [k, v] of Object.entries(row)) lower[normalizeHeaderKey(k)] = (v ?? "").trim();
   const pick = (f: string) => {
-    for (const a of FIELD_ALIASES[f] ?? []) if (lower[a]) return lower[a];
+    for (const a of FIELD_ALIASES[f] ?? []) {
+      const key = normalizeHeaderKey(a);
+      if (lower[key]) return lower[key];
+    }
     return "";
   };
   const lead_name = pick("lead_name");
