@@ -787,6 +787,7 @@ export const adminListLeads = createServerFn({ method: "GET" })
     const { data } = await supabaseAdmin
       .from("leads_pool")
       .select("*")
+      .order("lead_submitted_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false });
     return { leads: data ?? [] };
   });
