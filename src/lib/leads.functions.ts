@@ -117,8 +117,12 @@ export const importLeads = createServerFn({ method: "POST" })
       };
     });
 
-    const { error: aErr } = await supabaseAdmin.from("lead_assignments").insert(assignments);
-    if (aErr) throw new Error(aErr.message);
+    for (let i = 0; i < assignments.length; i += BATCH) {
+      const { error: aErr } = await supabaseAdmin
+        .from("lead_assignments")
+        .insert(assignments.slice(i, i + BATCH));
+      if (aErr) throw new Error(aErr.message);
+    }
 
     await supabaseAdmin
       .from("lead_rotation_state")
