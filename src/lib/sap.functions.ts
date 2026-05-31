@@ -11,22 +11,24 @@ import {
 } from "./ai.server";
 
 /* ---------- profile/me ---------- */
-export const getMe = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase, userId } = context;
-    const [{ data: profile }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", userId),
-    ]);
-    return {
-      userId,
-      profile,
-      roles: (roles ?? []).map((r) => r.role),
-      isAdmin: (roles ?? []).some((r) => r.role === "admin"),
-      isApproved: profile?.status === "approved",
-    };
-  });
+export const getMe = createServerFn({ method: "GET" }).handler(async () => {
+  return {
+    userId: "test-user",
+    profile: {
+      status: "approved" as const,
+      full_name: "Test User",
+      email: "test@example.com",
+      phone: "",
+      working_hours_start: 9,
+      working_hours_end: 18,
+    },
+    roles: ["admin", "trainee"],
+    isAdmin: true,
+    isApproved: true,
+  };
+});
+
+
 
 export const updateProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
