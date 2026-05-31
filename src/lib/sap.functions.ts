@@ -659,6 +659,7 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
       { data: drops },
       { data: review },
       { data: uploads },
+      { data: pads },
     ] = await Promise.all([
       supabaseAdmin.from("profiles").select("*").eq("id", data.user_id).maybeSingle(),
       supabaseAdmin
@@ -675,16 +676,95 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
         .select("*")
         .eq("user_id", data.user_id)
         .order("dropped_at", { ascending: false })
-        .limit(100),
+        .limit(500),
       supabaseAdmin.from("self_reviews").select("*").eq("user_id", data.user_id).maybeSingle(),
       supabaseAdmin
         .from("uploads")
         .select("*")
         .eq("user_id", data.user_id)
         .order("created_at", { ascending: false }),
+      supabaseAdmin
+        .from("pad_reports")
+        .select("id, report_date")
+        .eq("user_id", data.user_id),
     ]);
-    return { profile, progress, quizzes, drops, review, uploads };
+
+    const scorecard = computeScorecard({
+      progress: progress ?? [],
+      quizzes: quizzes ?? [],
+      drops: drops ?? [],
+      uploads: uploads ?? [],
+      pads: pads ?? [],
+      review,
+      totalDaysInProgram: 15,
+    });
+
+    return { profile, progress, quizzes, drops, review, uploads, pads, scorecard };
   });
+
+/* ---------- final scorecard (effort-weighted, not IQ-weighted) ----------
+   We're hiring a doer, not a genius. Follow-ups, discipline, consistency dominate. */
+type ScorecardInput = {
+  progress: { status: string; completed_at: string | null }[];
+  quizzes: { ai_score: number | null; status: string }[];
+  drops: { called_at: string | null; delta_seconds: number | null; outcome: string | null }[];
+  uploads: { ai_score: number | null }[];
+  pads: { report_date: string }[];
+  review: { submitted_at: string | null } | null;
+  totalDaysInProgram: number;
+};
+
+function computeScorecard(i: ScorecardInput) {
+  // 1. FOLLOW-UP DISCIPLINE (35) — % of leads called, bonus for <4min response
+  const totalDrops = i.drops.length;
+  const called = i.drops.filter((d) => d.called_at).length;
+  const fast = i.drops.filter((d) => (d.delta_seconds ?? 9999) <= 240).length;
+  const callRate = totalDrops ? called / totalDrops : 0;
+  const fastRate = totalDrops ? fast / totalDrops : 0;
+  const followUp = Math.round(callRate * 25 + fastRate * 10);
+
+  // 2. CONSISTENCY (25) — days completed + PAD reports filed daily
+  const completedDays = i.progress.filter((p) => p.status === "completed").length;
+  const dayRate = Math.min(1, completedDays / i.totalDaysInProgram);
+  const padRate = Math.min(1, i.pads.length / i.totalDaysInProgram);
+  const consistency = Math.round(dayRate * 15 + padRate * 10);
+
+  // 3. EFFORT VOLUME (20) — recordings/proofs uploaded + lead volume handled
+  const uploadScore = Math.min(1, i.uploads.length / 10);
+  const volumeScore = Math.min(1, totalDrops / 30);
+  const effort = Math.round(uploadScore * 10 + volumeScore * 10);
+
+  // 4. KNOWLEDGE (15) — avg quiz score, capped (not the main thing)
+  const graded = i.quizzes.filter((q) => q.ai_score != null);
+  const avgQuiz = graded.length
+    ? graded.reduce((s, q) => s + (q.ai_score ?? 0), 0) / graded.length
+    : 0;
+  const knowledge = Math.round((avgQuiz / 100) * 15);
+
+  // 5. SELF-AWARENESS (5) — submitted final self-review
+  const selfReview = i.review?.submitted_at ? 5 : 0;
+
+  const total = followUp + consistency + effort + knowledge + selfReview;
+
+  let verdict: "trainable" | "promising" | "needs_more_time" | "not_a_fit";
+  if (total >= 75 && followUp >= 25) verdict = "trainable";
+  else if (total >= 60 && callRate >= 0.6) verdict = "promising";
+  else if (total >= 40) verdict = "needs_more_time";
+  else verdict = "not_a_fit";
+
+  return {
+    total,
+    verdict,
+    breakdown: {
+      followUp: { score: followUp, max: 35, callRate: Math.round(callRate * 100), fastRate: Math.round(fastRate * 100), called, totalDrops },
+      consistency: { score: consistency, max: 25, completedDays, totalDays: i.totalDaysInProgram, padsFiled: i.pads.length },
+      effort: { score: effort, max: 20, uploads: i.uploads.length, drops: totalDrops },
+      knowledge: { score: knowledge, max: 15, avgQuiz: Math.round(avgQuiz), quizzesTaken: graded.length },
+      selfReview: { score: selfReview, max: 5, submitted: !!i.review?.submitted_at },
+    },
+  };
+}
+
 
 /* ---------- bootstrap first admin (if no admins yet, current user becomes one) ---------- */
 export const bootstrapAdmin = createServerFn({ method: "POST" })
