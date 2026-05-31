@@ -15,7 +15,7 @@ function TraineeDetail() {
   const { data } = useQuery({ queryKey: ["admin-trainee", id], queryFn: () => get({ data: { user_id: id } }) });
 
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  const { profile, progress, quizzes, drops, review, uploads } = data;
+  const { profile, progress, quizzes, drops, review, uploads, scorecard } = data as any;
 
   return (
     <div className="space-y-6">
@@ -25,6 +25,9 @@ function TraineeDetail() {
         <p className="text-sm text-muted-foreground">{profile?.email} · {profile?.phone}</p>
         <p className="mt-2 text-xs">Status: {profile?.status}</p>
       </Card>
+
+      {scorecard && <Scorecard sc={scorecard} />}
+
 
       <Section title={`Day progress (${(progress ?? []).length})`}>
         {(progress ?? []).map((p: any) => (
