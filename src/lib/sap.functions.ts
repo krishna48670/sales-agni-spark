@@ -222,17 +222,25 @@ export const startQuiz = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
     if (existing) {
-      // Strip answer key from any stored bank questions before returning.
+      // Strip answer key / rubric from any stored bank questions before returning.
       const qs = (existing.questions as unknown as Array<Record<string, unknown>>) ?? [];
       const safe: Array<{ id: string; q: string; options?: Record<string, string> }> = qs.map((q) => {
-        const { correct: _c, explanation: _e, ...rest } = q as BankItem & Record<string, unknown>;
+        const {
+          correct: _c,
+          explanation: _e,
+          must_hit: _mh,
+          bonus: _b,
+          red_flags: _rf,
+          ...rest
+        } = q as BankItem & RubricItem & Record<string, unknown>;
         return rest as { id: string; q: string; options?: Record<string, string> };
       });
       return { attempt: { ...existing, questions: safe } };
     }
 
     const bankQs = buildBankQuestions(data.kind);
-    const questions = bankQs ?? (await generateQuiz({
+    const rubricQs = bankQs ? null : buildRubricQuestions(data.kind);
+    const questions = bankQs ?? rubricQs ?? (await generateQuiz({
       kind: data.kind,
       numQuestions: quizSize(data.kind),
       context: quizContext(data.kind),
@@ -251,7 +259,9 @@ export const startQuiz = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const safeQuestions: Array<{ id: string; q: string; options?: Record<string, string> }> = bankQs
       ? stripAnswers(bankQs)
-      : ((inserted.questions as unknown) as Array<{ id: string; q: string }>);
+      : rubricQs
+        ? stripRubric(rubricQs)
+        : ((inserted.questions as unknown) as Array<{ id: string; q: string }>);
     return { attempt: { ...inserted, questions: safeQuestions } };
   });
 
