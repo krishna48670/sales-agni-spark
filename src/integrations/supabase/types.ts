@@ -228,30 +228,45 @@ export type Database = {
           business: string
           created_at: string
           id: string
+          lead_date: string
+          lead_email: string
           lead_name: string
+          lead_submitted_at: string | null
+          lead_time: string
           notes: string | null
           phone: string
           source: string
+          turnover: string
         }
         Insert: {
           active?: boolean
           business?: string
           created_at?: string
           id?: string
+          lead_date?: string
+          lead_email?: string
           lead_name: string
+          lead_submitted_at?: string | null
+          lead_time?: string
           notes?: string | null
           phone: string
           source?: string
+          turnover?: string
         }
         Update: {
           active?: boolean
           business?: string
           created_at?: string
           id?: string
+          lead_date?: string
+          lead_email?: string
           lead_name?: string
+          lead_submitted_at?: string | null
+          lead_time?: string
           notes?: string | null
           phone?: string
           source?: string
+          turnover?: string
         }
         Relationships: []
       }
