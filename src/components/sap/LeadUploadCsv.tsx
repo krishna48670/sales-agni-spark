@@ -115,13 +115,17 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
     const text = await f.text();
     const rows = parseCsv(text);
     setRawRows(rows);
-    const norm: NormLead[] = [];
+    const withKey: NormLeadWithKey[] = [];
     let skip = 0;
-    for (const r of rows) {
+    rows.forEach((r, idx) => {
       const n = normalize(r);
-      if (n) norm.push(n);
+      if (n) withKey.push(n);
       else skip++;
-    }
+      void idx;
+    });
+    // Newest-first: by parsed date desc, then by original row position desc.
+    withKey.sort((a, b) => b._sortKey - a._sortKey);
+    const norm: NormLead[] = withKey.map(({ _sortKey, ...rest }) => rest);
     setNormalized(norm);
     setSkipped(skip);
   };
