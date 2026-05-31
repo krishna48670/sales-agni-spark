@@ -76,7 +76,7 @@ export const KB_BANK: BankItem[] = [
   },
   {
     "id": "kb-7",
-    "q": "A prospect asks, \"What will I get out of attending Profit Pro Max (PPM)?\" What is the correct response?",
+    "q": "A prospect asks, \"What will I get out of attending Profit Pro Max?\" What is the correct response?",
     "options": {
       "A": "A 4-month done-for-you lead generation service.",
       "B": "A 1-year one-on-one mentorship with Jitesh.",
@@ -84,7 +84,7 @@ export const KB_BANK: BankItem[] = [
       "D": "An exclusive dinner networking opportunity with other ₹10 Crore+ founders."
     },
     "correct": "C",
-    "explanation": "PPM is an entry-level offline event that gives owners clarity on funnel structures, sales gaps, and an implementation roadmap."
+    "explanation": "Profit Pro Max is an entry-level offline event that gives owners clarity on funnel structures, sales gaps, and an implementation roadmap."
   },
   {
     "id": "kb-8",
@@ -102,17 +102,17 @@ export const KB_BANK: BankItem[] = [
     "id": "kb-9",
     "q": "A client wants JMAC to completely handle their lead generation, funnels, and performance marketing. Which program is the right fit?",
     "options": {
-      "A": "Sales Implementation Program (SIP)",
-      "B": "Marketing Implementation Program (MIP)",
-      "C": "Profit Pro Max (PPM)",
+      "A": "Sales Implementation Program",
+      "B": "Marketing Implementation Program",
+      "C": "Profit Pro Max",
       "D": "Quantum"
     },
     "correct": "B",
-    "explanation": "MIP is a 4-month done-for-you service where JMAC handles the lead generation, funnel architecture, and campaign setup."
+    "explanation": "Marketing Implementation Program is a 4-month done-for-you service where JMAC handles the lead generation, funnel architecture, and campaign setup."
   },
   {
     "id": "kb-10",
-    "q": "What is the core deliverable of the Sales Implementation Program (SIP)?",
+    "q": "What is the core deliverable of the Sales Implementation Program?",
     "options": {
       "A": "Hiring support, CRM setup, and training the team on a 7-step sales dialogue over 4 months.",
       "B": "Running Facebook and Instagram ads for 4 months.",
@@ -120,16 +120,16 @@ export const KB_BANK: BankItem[] = [
       "D": "Weekly one-on-one founder-level strategy sessions for a year."
     },
     "correct": "A",
-    "explanation": "SIP is a 4-month program where JMAC installs a controlled sales department, sets up CRM, and trains the team."
+    "explanation": "Sales Implementation Program is a 4-month program where JMAC installs a controlled sales department, sets up CRM, and trains the team."
   },
   {
     "id": "kb-11",
     "q": "Which product represents the highest tier of JMAC’s product ladder, reserved for deep strategic transformation?",
     "options": {
-      "A": "SIP",
+      "A": "Sales Implementation Program",
       "B": "Profit Pro Evening",
       "C": "Quantum",
-      "D": "MIP"
+      "D": "Marketing Implementation Program"
     },
     "correct": "C",
     "explanation": "Quantum is the 1-year, highly customized one-to-one mentorship program with founder Jitesh Manwani."
@@ -184,7 +184,7 @@ export const KB_BANK: BankItem[] = [
   },
   {
     "id": "kb-16",
-    "q": "What happens if a client in the SIP program consistently fails to submit their proof of implementation?",
+    "q": "What happens if a client in the Sales Implementation Program program consistently fails to submit their proof of implementation?",
     "options": {
       "A": "JMAC politely emails them every week until they reply.",
       "B": "Support is paused, the implementer calls the client's team directly, and the issue is escalated.",
@@ -256,7 +256,7 @@ export const KB_BANK: BankItem[] = [
   },
   {
     "id": "kb-22",
-    "q": "According to the internal pipeline logic, what is the primary purpose of an Event (like PPM)?",
+    "q": "According to the internal pipeline logic, what is the primary purpose of an Event (like Profit Pro Max)?",
     "options": {
       "A": "To make the majority of JMAC's yearly profit.",
       "B": "To act as a filtering and belief mechanism to qualify serious owners for implementation programs.",
@@ -264,7 +264,7 @@ export const KB_BANK: BankItem[] = [
       "D": "To teach salespeople how to make cold calls."
     },
     "correct": "B",
-    "explanation": "Events like PPM are not the final product; they act as a \"filtering and belief mechanism\" to find serious owners for SIP/MIP."
+    "explanation": "Events like Profit Pro Max are not the final product; they act as a \"filtering and belief mechanism\" to find serious owners for Sales Implementation Program / Marketing Implementation Program."
   },
   {
     "id": "kb-23",
@@ -316,7 +316,7 @@ export const KB_BANK: BankItem[] = [
   },
   {
     "id": "kb-27",
-    "q": "What is the typical structure of the Sales Implementation Program (SIP) batches?",
+    "q": "What is the typical structure of the Sales Implementation Program batches?",
     "options": {
       "A": "One-on-one sessions only.",
       "B": "Large stadium events with 500+ attendees.",
@@ -324,7 +324,7 @@ export const KB_BANK: BankItem[] = [
       "D": "Completely pre-recorded video modules with no live interaction."
     },
     "correct": "C",
-    "explanation": "SIP runs in small batches of 10-12 companies with private WhatsApp groups for deep execution and proof reviews."
+    "explanation": "Sales Implementation Program runs in small batches of 10-12 companies with private WhatsApp groups for deep execution and proof reviews."
   },
   {
     "id": "kb-28",
