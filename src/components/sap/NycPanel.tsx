@@ -61,6 +61,8 @@ export function NycPanel() {
     return (
       <div className="space-y-4">
         <Button variant="ghost" size="sm" onClick={() => setActive(null)}>← Back to prospects</Button>
+        <QuizRulesCard />
+        <FocusBanner violations={violations} />
         <Card className="p-5">
           <h3 className="display text-xl">{p.company_name}</h3>
           <p className="text-sm text-muted-foreground">{p.business} · serves {p.customers} · contact: {p.contact_name}</p>
