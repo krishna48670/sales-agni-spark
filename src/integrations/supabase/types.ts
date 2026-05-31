@@ -14,16 +14,524 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      day_progress: {
+        Row: {
+          completed_at: string | null
+          day_id: string
+          id: string
+          started_at: string | null
+          status: Database["public"]["Enums"]["day_status"]
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          day_id: string
+          id?: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["day_status"]
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          day_id?: string
+          id?: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["day_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_progress_day_id_fkey"
+            columns: ["day_id"]
+            isOneToOne: false
+            referencedRelation: "days"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      days: {
+        Row: {
+          content_md: string
+          created_at: string
+          day_number: number
+          description: string
+          id: string
+          quiz_kind: Database["public"]["Enums"]["quiz_kind"] | null
+          requires_nyc: boolean
+          requires_presentation: boolean
+          requires_self_review: boolean
+          requires_upload: boolean
+          resource_links: Json
+          subtitle: string
+          title: string
+        }
+        Insert: {
+          content_md?: string
+          created_at?: string
+          day_number: number
+          description?: string
+          id?: string
+          quiz_kind?: Database["public"]["Enums"]["quiz_kind"] | null
+          requires_nyc?: boolean
+          requires_presentation?: boolean
+          requires_self_review?: boolean
+          requires_upload?: boolean
+          resource_links?: Json
+          subtitle?: string
+          title: string
+        }
+        Update: {
+          content_md?: string
+          created_at?: string
+          day_number?: number
+          description?: string
+          id?: string
+          quiz_kind?: Database["public"]["Enums"]["quiz_kind"] | null
+          requires_nyc?: boolean
+          requires_presentation?: boolean
+          requires_self_review?: boolean
+          requires_upload?: boolean
+          resource_links?: Json
+          subtitle?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      lead_drops: {
+        Row: {
+          ai_summary: string | null
+          called_at: string | null
+          created_at: string
+          delta_seconds: number | null
+          dropped_at: string
+          id: string
+          lead_id: string | null
+          lead_snapshot: Json
+          notes: string | null
+          outcome: string | null
+          proof_required: boolean
+          proof_upload_id: string | null
+          user_id: string
+        }
+        Insert: {
+          ai_summary?: string | null
+          called_at?: string | null
+          created_at?: string
+          delta_seconds?: number | null
+          dropped_at?: string
+          id?: string
+          lead_id?: string | null
+          lead_snapshot: Json
+          notes?: string | null
+          outcome?: string | null
+          proof_required?: boolean
+          proof_upload_id?: string | null
+          user_id: string
+        }
+        Update: {
+          ai_summary?: string | null
+          called_at?: string | null
+          created_at?: string
+          delta_seconds?: number | null
+          dropped_at?: string
+          id?: string
+          lead_id?: string | null
+          lead_snapshot?: Json
+          notes?: string | null
+          outcome?: string | null
+          proof_required?: boolean
+          proof_upload_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_drops_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads_pool"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_drops_proof_upload_id_fkey"
+            columns: ["proof_upload_id"]
+            isOneToOne: false
+            referencedRelation: "uploads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads_pool: {
+        Row: {
+          active: boolean
+          business: string
+          created_at: string
+          id: string
+          lead_name: string
+          notes: string | null
+          phone: string
+          source: string
+        }
+        Insert: {
+          active?: boolean
+          business?: string
+          created_at?: string
+          id?: string
+          lead_name: string
+          notes?: string | null
+          phone: string
+          source?: string
+        }
+        Update: {
+          active?: boolean
+          business?: string
+          created_at?: string
+          id?: string
+          lead_name?: string
+          notes?: string | null
+          phone?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      nyc_responses: {
+        Row: {
+          ai_feedback: Json | null
+          ai_score: number | null
+          answers: Json
+          created_at: string
+          id: string
+          prospect_id: string
+          questions: Json
+          user_id: string
+        }
+        Insert: {
+          ai_feedback?: Json | null
+          ai_score?: number | null
+          answers?: Json
+          created_at?: string
+          id?: string
+          prospect_id: string
+          questions?: Json
+          user_id: string
+        }
+        Update: {
+          ai_feedback?: Json | null
+          ai_score?: number | null
+          answers?: Json
+          created_at?: string
+          id?: string
+          prospect_id?: string
+          questions?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nyc_responses_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospect_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pad_reports: {
+        Row: {
+          actual: string
+          created_at: string
+          deficit: string
+          id: string
+          planned: string
+          report_date: string
+          user_id: string
+        }
+        Insert: {
+          actual?: string
+          created_at?: string
+          deficit?: string
+          id?: string
+          planned?: string
+          report_date?: string
+          user_id: string
+        }
+        Update: {
+          actual?: string
+          created_at?: string
+          deficit?: string
+          id?: string
+          planned?: string
+          report_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          reporting_manager_id: string | null
+          status: Database["public"]["Enums"]["account_status"]
+          updated_at: string
+          working_hours_end: number
+          working_hours_start: number
+        }
+        Insert: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id: string
+          phone?: string | null
+          reporting_manager_id?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
+          updated_at?: string
+          working_hours_end?: number
+          working_hours_start?: number
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          reporting_manager_id?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
+          updated_at?: string
+          working_hours_end?: number
+          working_hours_start?: number
+        }
+        Relationships: []
+      }
+      prospect_profiles: {
+        Row: {
+          business: string
+          company_name: string
+          contact_name: string
+          created_at: string
+          customers: string
+          display_order: number
+          id: string
+        }
+        Insert: {
+          business: string
+          company_name: string
+          contact_name: string
+          created_at?: string
+          customers: string
+          display_order?: number
+          id?: string
+        }
+        Update: {
+          business?: string
+          company_name?: string
+          contact_name?: string
+          created_at?: string
+          customers?: string
+          display_order?: number
+          id?: string
+        }
+        Relationships: []
+      }
+      quiz_attempts: {
+        Row: {
+          ai_feedback: Json | null
+          ai_score: number | null
+          ai_summary: string | null
+          answers: Json
+          created_at: string
+          day_id: string | null
+          graded_at: string | null
+          id: string
+          kind: Database["public"]["Enums"]["quiz_kind"]
+          questions: Json
+          status: string
+          user_id: string
+        }
+        Insert: {
+          ai_feedback?: Json | null
+          ai_score?: number | null
+          ai_summary?: string | null
+          answers?: Json
+          created_at?: string
+          day_id?: string | null
+          graded_at?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["quiz_kind"]
+          questions?: Json
+          status?: string
+          user_id: string
+        }
+        Update: {
+          ai_feedback?: Json | null
+          ai_score?: number | null
+          ai_summary?: string | null
+          answers?: Json
+          created_at?: string
+          day_id?: string | null
+          graded_at?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["quiz_kind"]
+          questions?: Json
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_day_id_fkey"
+            columns: ["day_id"]
+            isOneToOne: false
+            referencedRelation: "days"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      self_reviews: {
+        Row: {
+          ai_feedback: string | null
+          ai_score: number | null
+          best_call_recording: string
+          best_lead_handled: string
+          created_at: string
+          id: string
+          learnings: string
+          missed_opportunity: string
+          next_30_days_plan: string
+          submitted_at: string | null
+          top_strengths: string
+          top_weaknesses: string
+          user_id: string
+        }
+        Insert: {
+          ai_feedback?: string | null
+          ai_score?: number | null
+          best_call_recording?: string
+          best_lead_handled?: string
+          created_at?: string
+          id?: string
+          learnings?: string
+          missed_opportunity?: string
+          next_30_days_plan?: string
+          submitted_at?: string | null
+          top_strengths?: string
+          top_weaknesses?: string
+          user_id: string
+        }
+        Update: {
+          ai_feedback?: string | null
+          ai_score?: number | null
+          best_call_recording?: string
+          best_lead_handled?: string
+          created_at?: string
+          id?: string
+          learnings?: string
+          missed_opportunity?: string
+          next_30_days_plan?: string
+          submitted_at?: string | null
+          top_strengths?: string
+          top_weaknesses?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      uploads: {
+        Row: {
+          ai_feedback: string | null
+          ai_score: number | null
+          created_at: string
+          day_id: string | null
+          file_path: string
+          file_url: string | null
+          id: string
+          kind: Database["public"]["Enums"]["upload_kind"]
+          notes: string | null
+          related_lead_drop_id: string | null
+          transcript: string | null
+          user_id: string
+        }
+        Insert: {
+          ai_feedback?: string | null
+          ai_score?: number | null
+          created_at?: string
+          day_id?: string | null
+          file_path: string
+          file_url?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["upload_kind"]
+          notes?: string | null
+          related_lead_drop_id?: string | null
+          transcript?: string | null
+          user_id: string
+        }
+        Update: {
+          ai_feedback?: string | null
+          ai_score?: number | null
+          created_at?: string
+          day_id?: string | null
+          file_path?: string
+          file_url?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["upload_kind"]
+          notes?: string | null
+          related_lead_drop_id?: string | null
+          transcript?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uploads_day_id_fkey"
+            columns: ["day_id"]
+            isOneToOne: false
+            referencedRelation: "days"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_approved: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      account_status: "pending" | "approved" | "rejected"
+      app_role: "admin" | "trainee"
+      day_status: "locked" | "unlocked" | "completed"
+      quiz_kind: "kb" | "sip" | "lgs" | "topic" | "ppm" | "objection" | "nyc"
+      upload_kind:
+        | "script_10sec"
+        | "call_recording"
+        | "proof_screenshot"
+        | "presentation"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +658,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      account_status: ["pending", "approved", "rejected"],
+      app_role: ["admin", "trainee"],
+      day_status: ["locked", "unlocked", "completed"],
+      quiz_kind: ["kb", "sip", "lgs", "topic", "ppm", "objection", "nyc"],
+      upload_kind: [
+        "script_10sec",
+        "call_recording",
+        "proof_screenshot",
+        "presentation",
+      ],
+    },
   },
 } as const
