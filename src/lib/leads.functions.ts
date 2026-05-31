@@ -157,3 +157,13 @@ export const listAssignments = createServerFn({ method: "GET" }).handler(async (
     })),
   };
 });
+
+export const listImportedLeads = createServerFn({ method: "GET" }).handler(async () => {
+  const { data } = await supabaseAdmin
+    .from("leads_pool")
+    .select("*")
+    .order("lead_submitted_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(500);
+  return { leads: data ?? [] };
+});
