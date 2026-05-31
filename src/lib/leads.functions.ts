@@ -22,7 +22,7 @@ const LeadRowSchema = z.object({
 });
 
 const ImportInput = z.object({
-  rows: z.array(LeadRowSchema).min(1).max(2000),
+  rows: z.array(LeadRowSchema).min(1).max(50000),
 });
 
 /* ---------- Parse Google Sheet ---------- */
