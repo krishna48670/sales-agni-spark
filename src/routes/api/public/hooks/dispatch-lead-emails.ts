@@ -59,6 +59,10 @@ export const Route = createFileRoute("/api/public/hooks/dispatch-lead-emails")({
                 business: lead.business ?? "",
                 source: lead.source ?? "",
                 notes: lead.notes ?? "",
+                lead_email: lead.lead_email ?? "",
+                turnover: lead.turnover ?? "",
+                lead_date: lead.lead_date ?? "",
+                lead_time: lead.lead_time ?? "",
               },
             });
 
