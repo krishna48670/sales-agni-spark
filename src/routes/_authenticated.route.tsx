@@ -8,33 +8,17 @@ import { Button } from "@/components/ui/button";
 import { LeadDropBanner } from "@/components/sap/LeadDropBanner";
 
 export const Route = createFileRoute("/_authenticated")({
-  beforeLoad: async ({ location }) => {
-    if (typeof window === "undefined") return;
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/login", search: { next: location.pathname } as never });
-  },
-  loader: ({ context }) => context.queryClient.ensureQueryData(meQueryOptions),
   component: AuthLayout,
 });
 
 function AuthLayout() {
   const { data: me } = useMe();
   const navigate = useNavigate();
-  const path = useRouterState({ select: (s) => s.location.pathname });
-
-  useEffect(() => {
-    if (!me) return;
-    if (!me.isApproved && !path.startsWith("/pending")) {
-      navigate({ to: "/pending", replace: true });
-    }
-  }, [me, path, navigate]);
 
   const signOut = async () => {
     await supabase.auth.signOut();
     navigate({ to: "/login", replace: true });
   };
-
-  if (!me?.isApproved) return <Outlet />;
 
   return (
     <div className="fire-bg min-h-screen">
