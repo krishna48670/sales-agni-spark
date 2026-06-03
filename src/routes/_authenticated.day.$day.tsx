@@ -2,6 +2,14 @@ import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+const ensureHttps = (url: string) => {
+  const u = (url ?? "").trim();
+  if (!u) return u;
+  if (/^(https?:|mailto:|tel:|\/)/i.test(u)) return u;
+  return `https://${u.replace(/^\/+/, "")}`;
+};
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, ExternalLink, PlayCircle } from "lucide-react";
 
