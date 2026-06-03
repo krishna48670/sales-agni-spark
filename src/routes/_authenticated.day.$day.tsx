@@ -75,8 +75,22 @@ function DayPage() {
 
       {d.description && (
         <Card className="p-5">
-          <div className="prose prose-invert max-w-none text-sm">
-            <ReactMarkdown>{d.description + (d.content_md ? "\n\n" + d.content_md : "")}</ReactMarkdown>
+          <div className="prose prose-invert max-w-none text-sm prose-a:text-primary prose-a:underline">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                a: ({ href, children, ...props }) => (
+                  <a
+                    href={ensureHttps(href ?? "")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    {...props}
+                  >
+                    {children}
+                  </a>
+                ),
+              }}
+            >{d.description + (d.content_md ? "\n\n" + d.content_md : "")}</ReactMarkdown>
           </div>
         </Card>
       )}
