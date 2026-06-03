@@ -2,6 +2,14 @@ import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+const ensureHttps = (url: string) => {
+  const u = (url ?? "").trim();
+  if (!u) return u;
+  if (/^(https?:|mailto:|tel:|\/)/i.test(u)) return u;
+  return `https://${u.replace(/^\/+/, "")}`;
+};
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, ExternalLink, PlayCircle } from "lucide-react";
 
@@ -67,8 +75,22 @@ function DayPage() {
 
       {d.description && (
         <Card className="p-5">
-          <div className="prose prose-invert max-w-none text-sm">
-            <ReactMarkdown>{d.description + (d.content_md ? "\n\n" + d.content_md : "")}</ReactMarkdown>
+          <div className="prose prose-invert max-w-none text-sm prose-a:text-primary prose-a:underline">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                a: ({ href, children, ...props }) => (
+                  <a
+                    href={ensureHttps(href ?? "")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    {...props}
+                  >
+                    {children}
+                  </a>
+                ),
+              }}
+            >{d.description + (d.content_md ? "\n\n" + d.content_md : "")}</ReactMarkdown>
           </div>
         </Card>
       )}
@@ -79,7 +101,7 @@ function DayPage() {
           <ul className="space-y-2 text-sm">
             {links.map((l) => (
               <li key={l.url}>
-                <a href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                <a href={ensureHttps(l.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
                   {l.label} <ExternalLink className="size-3" />
                 </a>
               </li>
