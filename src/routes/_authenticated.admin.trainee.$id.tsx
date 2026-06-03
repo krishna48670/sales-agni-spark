@@ -95,6 +95,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Scorecard({ sc }: { sc: any }) {
   const b = sc.breakdown;
+  const p = sc.pillars;
   const verdictColor =
     sc.verdict === "trainable" ? "text-gold bg-gold/15 border-gold/40" :
     sc.verdict === "promising" ? "text-primary bg-primary/15 border-primary/40" :
@@ -107,24 +108,63 @@ function Scorecard({ sc }: { sc: any }) {
     not_a_fit: "NOT A FIT",
   } as Record<string, string>)[sc.verdict] ?? String(sc.verdict);
 
-  const rows = [
+  const actionRows = [
     { label: "Follow-up discipline", note: `${b.followUp.called}/${b.followUp.totalDrops} leads called · ${b.followUp.fastRate}% under 4min`, ...b.followUp },
-    { label: "Consistency", note: `${b.consistency.completedDays}/${b.consistency.totalDays} days · ${b.consistency.padsFiled} PAD reports`, ...b.consistency },
     { label: "Effort & volume", note: `${b.effort.uploads} uploads · ${b.effort.drops} leads handled`, ...b.effort },
-    { label: "Knowledge (quizzes)", note: `${b.knowledge.quizzesTaken} quizzes · avg ${b.knowledge.avgQuiz}/100`, ...b.knowledge },
+    { label: "Task completion", note: `${b.taskCompletion.completedDays}/${b.taskCompletion.totalDays} days finished`, ...b.taskCompletion },
+  ];
+  const coachRows = [
+    { label: "Quiz performance", note: `${b.knowledge.quizzesTaken} quizzes · avg ${b.knowledge.avgQuiz}/100`, ...b.knowledge },
+    { label: "Practice quality (AI graded)", note: `${b.practiceQuality.uploadsGraded} graded uploads · avg ${b.practiceQuality.avgUpload}/100`, ...b.practiceQuality },
+    { label: "Daily reflection (PAD)", note: `${b.reflection.padsFiled}/${b.reflection.totalDays} PAD reports filed`, ...b.reflection },
     { label: "Self-awareness", note: b.selfReview.submitted ? "Final self-review submitted" : "Not submitted", ...b.selfReview },
   ];
 
   return (
-    <Card className="space-y-4 border-primary/30 bg-gradient-to-br from-primary/5 to-transparent p-6">
+    <Card className="space-y-5 border-primary/30 bg-gradient-to-br from-primary/5 to-transparent p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Final Scorecard (15-day)</p>
           <p className="display text-5xl">{sc.total}<span className="text-base text-muted-foreground">/100</span></p>
-          <p className="mt-1 text-xs text-muted-foreground">Weighted for effort, follow-up & discipline — not IQ.</p>
+          <p className="mt-1 text-xs text-muted-foreground">50% Action Taker · 50% Coachability</p>
         </div>
         <span className={`rounded border px-3 py-1 text-xs font-semibold tracking-wide ${verdictColor}`}>{verdictLabel}</span>
       </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <PillarHeader label="Action Taker" sub="Do they act?" score={p.actionTaker.score} max={p.actionTaker.max} tone="primary" />
+        <PillarHeader label="Coachability" sub="Do they learn?" score={p.coachability.score} max={p.coachability.max} tone="gold" />
+      </div>
+
+      <PillarBlock title="Action Taker breakdown" rows={actionRows} />
+      <PillarBlock title="Coachability breakdown" rows={coachRows} />
+    </Card>
+  );
+}
+
+function PillarHeader({ label, sub, score, max, tone }: { label: string; sub: string; score: number; max: number; tone: "primary" | "gold" }) {
+  const barColor = tone === "gold" ? "bg-gold" : "bg-primary";
+  const textColor = tone === "gold" ? "text-gold" : "text-primary";
+  return (
+    <div className="rounded-lg border border-border/60 bg-background/40 p-4">
+      <div className="flex items-baseline justify-between">
+        <div>
+          <p className={`text-xs uppercase tracking-wider ${textColor}`}>{label}</p>
+          <p className="text-[11px] text-muted-foreground">{sub}</p>
+        </div>
+        <p className="display text-2xl">{score}<span className="text-xs text-muted-foreground">/{max}</span></p>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded bg-muted">
+        <div className={`h-full ${barColor}`} style={{ width: `${Math.min(100, (score / max) * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function PillarBlock({ title, rows }: { title: string; rows: any[] }) {
+  return (
+    <div>
+      <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">{title}</p>
       <div className="space-y-2">
         {rows.map((r) => (
           <div key={r.label}>
@@ -139,7 +179,7 @@ function Scorecard({ sc }: { sc: any }) {
           </div>
         ))}
       </div>
-    </Card>
+    </div>
   );
 }
 
