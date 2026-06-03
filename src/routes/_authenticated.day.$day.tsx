@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, PlayCircle } from "lucide-react";
 
 import { getDay, completeDay } from "@/lib/sap.functions";
 import { Button } from "@/components/ui/button";
@@ -85,6 +85,31 @@ function DayPage() {
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+
+      {(d.day_number === 1 || d.day_number === 2) && (
+        <Card className="overflow-hidden border-primary/40 bg-primary/5">
+          <div className="flex items-start gap-4 p-5">
+            <div className="rounded-full bg-primary/15 p-3 text-primary">
+              <PlayCircle className="size-6" />
+            </div>
+            <div className="flex-1">
+              <p className="text-xs uppercase tracking-wider text-primary">Watch first</p>
+              <p className="mt-1 font-semibold">How to use the Knowledge Base (NotebookLM)</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Quick walkthrough by Jitesh — what the knowledge base is and how to query it inside NotebookLM.
+              </p>
+              <a
+                href="https://zoom.us/clips/share/lYUB8JxsQwWQK6EwsBB_eA"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+              >
+                <PlayCircle className="size-4" /> Play video <ExternalLink className="size-3" />
+              </a>
+            </div>
+          </div>
         </Card>
       )}
 
