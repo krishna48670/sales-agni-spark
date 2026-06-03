@@ -113,6 +113,49 @@ function DayPage() {
         </Card>
       )}
 
+      {(() => {
+        const blob = `${d.title ?? ""} ${d.subtitle ?? ""} ${d.description ?? ""} ${d.content_md ?? ""}`;
+        const mentionsGpt = /\b(gpt|genie|genies)\b/i.test(blob);
+        if (!mentionsGpt) return null;
+        return (
+          <Card className="overflow-hidden border-primary/40 bg-primary/5">
+            <div className="space-y-4 p-5">
+              <div className="flex items-start gap-4">
+                <div className="rounded-full bg-primary/15 p-3 text-primary">
+                  <PlayCircle className="size-6" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs uppercase tracking-wider text-primary">Watch first — Tutorial</p>
+                  <p className="mt-1 font-semibold">How to use the custom GPTs (Genies)</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Walkthrough by Jitesh — how to open a custom GPT, prompt it correctly, and use the output in this day's task.
+                  </p>
+                </div>
+              </div>
+              <div className="relative w-full overflow-hidden rounded-lg bg-black" style={{ paddingTop: "56.25%" }}>
+                <iframe
+                  src="https://player.vimeo.com/video/1197910966?title=0&byline=0&portrait=0"
+                  title="How to use custom GPTs"
+                  allow="autoplay; fullscreen; picture-in-picture"
+                  allowFullScreen
+                  className="absolute inset-0 h-full w-full border-0"
+                />
+              </div>
+              <a
+                href="https://vimeo.com/1197910966"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+              >
+                Open on Vimeo <ExternalLink className="size-3" />
+              </a>
+            </div>
+          </Card>
+        );
+      })()}
+
+
+
       {d.quiz_kind && (
         <section>
           <h2 className="display mb-3 text-xl">Quiz · {quizKindLabel(d.quiz_kind)}</h2>
