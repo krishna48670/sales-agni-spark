@@ -1,34 +1,72 @@
-// Auto-injected by the Supabase integration when this file does not exist.
-//
-// Pathless layout route that gates every child under `src/routes/_authenticated/`
-// behind a signed-in Supabase user. The subtree is client-rendered (`ssr: false`)
-// because Supabase stores the session in `localStorage`, which the server cannot
-// read. Trying to gate this subtree server-side produces redirect loops or
-// false sign-out flashes on hard refresh.
-//
-// Public pages and `/auth` continue to SSR normally — they do not import this
-// layout and are not affected.
-//
-// Data fetching inside this subtree should call `createServerFn`s protected by
-// `requireSupabaseAuth`. The browser attaches the bearer token automatically
-// via `attachSupabaseAuth`, which is registered as `functionMiddleware` in
-// `src/start.ts` (auto-wired by the integration).
-//
-// Edit freely. This file is only re-injected when deleted entirely.
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
-import { supabase } from '@/integrations/supabase/client'
+import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { Flame, LayoutGrid, ClipboardList, Phone, UserCog, Shield, LogOut } from "lucide-react";
 
-// Lovable's Supabase auth scaffolds use `/auth`; change this if the app uses another sign-in route.
-const SIGN_IN_ROUTE = '/login' as const
+import { supabase } from "@/integrations/supabase/client";
+import { useMe } from "@/hooks/use-me";
+import { Button } from "@/components/ui/button";
+import { LeadDropBanner } from "@/components/sap/LeadDropBanner";
 
-export const Route = createFileRoute('/_authenticated')({
+const SIGN_IN_ROUTE = "/login" as const;
+
+export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser()
+    const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) {
-      throw redirect({ to: SIGN_IN_ROUTE })
+      throw redirect({ to: SIGN_IN_ROUTE });
     }
-    return { user: data.user }
+    return { user: data.user };
   },
-  component: () => <Outlet />,
-})
+  component: AuthLayout,
+});
+
+function AuthLayout() {
+  const { data: me } = useMe();
+  const navigate = useNavigate();
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/login", replace: true });
+  };
+
+  return (
+    <div className="fire-bg min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
+          <Link to="/dashboard" className="flex items-center gap-2">
+            <Flame className="size-5 text-primary" />
+            <span className="display text-lg">SAP</span>
+          </Link>
+          <nav className="hidden items-center gap-1 text-sm md:flex">
+            <NavLink to="/dashboard" icon={LayoutGrid}>Days</NavLink>
+            <NavLink to="/pad" icon={ClipboardList}>PAD</NavLink>
+            <NavLink to="/leads" icon={Phone}>Leads</NavLink>
+            <NavLink to="/settings" icon={UserCog}>Settings</NavLink>
+            <NavLink to="/admin" icon={Shield}>Admin</NavLink>
+          </nav>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-xs text-muted-foreground sm:inline">{me?.profile?.full_name ?? me?.profile?.email ?? ""}</span>
+            <Button size="sm" variant="ghost" onClick={signOut}><LogOut className="size-4" /></Button>
+          </div>
+        </div>
+      </header>
+      <LeadDropBanner />
+      <main className="mx-auto max-w-6xl px-6 py-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+function NavLink({ to, icon: Icon, children }: { to: string; icon: any; children: React.ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+      activeProps={{ className: "flex items-center gap-1.5 rounded-md px-3 py-1.5 bg-accent text-foreground" }}
+    >
+      <Icon className="size-4" />
+      {children}
+    </Link>
+  );
+}
