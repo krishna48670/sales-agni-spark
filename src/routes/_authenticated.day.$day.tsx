@@ -101,7 +101,7 @@ function DayPage() {
           <ul className="space-y-2 text-sm">
             {links.map((l) => (
               <li key={l.url}>
-                <a href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                <a href={ensureHttps(l.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
                   {l.label} <ExternalLink className="size-3" />
                 </a>
               </li>
