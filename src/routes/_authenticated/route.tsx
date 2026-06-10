@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Flame, LayoutGrid, ClipboardList, Phone, UserCog, Shield, LogOut } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -21,13 +22,27 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthLayout() {
-  const { data: me } = useMe();
+  const { data: me, isLoading } = useMe();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!me) return;
+    if (!me.isApproved || me.needsOnboarding) {
+      navigate({ to: "/pending", replace: true });
+    }
+  }, [me, navigate]);
 
   const signOut = async () => {
     await supabase.auth.signOut();
     navigate({ to: "/login", replace: true });
   };
+
+  if (isLoading || !me) {
+    return <div className="fire-bg min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
+  }
+  if (!me.isApproved || me.needsOnboarding) {
+    return null;
+  }
 
   return (
     <div className="fire-bg min-h-screen">
