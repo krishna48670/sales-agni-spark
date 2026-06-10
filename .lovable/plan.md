@@ -1,45 +1,47 @@
-## Goal
+## Problem
 
-Separate trainees into two groups so lead distribution targets only real, active salespeople — not demo/test accounts (e.g. Jitesh's own account).
+Two related bugs, same root cause:
 
-## What changes
+1. Completed days don't show a checkmark (Day 1 still looks "open" after marking complete, on phone and desktop).
+2. All days appear unlocked — Day 2/3 are open before Day 1 is done.
 
-### 1. Database
-Add a boolean column `receives_leads` on `public.profiles` (default `false`, safer — admin opts each person in).
-- Backfill: set `receives_leads = false` for the owner account (`jiteshmanwani@gmail.com`) and any existing approved trainees stay `false` until admin flips them on. (Alternative: default `true` and only Jitesh false. I'll go with **default false** so no one is accidentally spammed — admin explicitly enables each real trainee.)
+Why: `listDaysWithProgress` in `src/lib/sap.functions.ts` is still in "testing mode" — it ignores the `day_progress` table entirely and hard-codes every day to `computed_status: "unlocked"`. `getDay` does the same. So the UI has no way to know what's done or what should be locked.
 
-### 2. Lead distribution logic (`src/lib/leads.functions.ts → importLeads`)
-Change the trainee query from:
-```
-status = 'approved'
-```
-to:
-```
-status = 'approved' AND receives_leads = true
-```
-If no eligible trainees → clear error: "No trainees are marked as lead recipients. Enable 'Receives leads' on at least one trainee."
+(The phone-vs-desktop difference is just a cache thing — the bug exists everywhere, but desktop may have been refreshed more recently.)
 
-### 3. Admin Trainees page (`/_authenticated/admin/`)
-Visually split the list into two sections:
-- **Active lead recipients** — approved trainees with `receives_leads = true`
-- **Other accounts (demo / not receiving leads)** — everyone else (approved but toggled off, plus pending/rejected, plus admin/owner accounts)
+## Fix
 
-Each approved trainee row gets a new toggle/switch: **"Receives leads"**. Flipping it calls a new server fn `adminSetReceivesLeads({ user_id, value })` and refetches the list.
+### 1. `listDaysWithProgress` — read real progress, compute status one-by-one
+- Add `requireSupabaseAuth` middleware so we know the user.
+- Fetch `day_progress` rows for `auth.uid()` alongside the days.
+- For each day in order, set:
+  - `completed` if a `day_progress` row exists with `status = 'completed'`
+  - `unlocked` if it's Day 1, OR the previous day is completed
+  - `locked` otherwise
+- Attach the progress row so the dashboard can show completion date later if needed.
 
-A small badge on demo accounts: `DEMO` (gray) so it's instantly clear who is test-only.
+### 2. `getDay` — enforce gating server-side
+- Add `requireSupabaseAuth`.
+- After fetching the day, check that it's Day 1 OR the previous day is completed for this user. If not, throw `"Complete Day N-1 first."` so a user can't bypass by typing `/day/3` in the URL bar.
 
-### 4. New server function
-`adminSetReceivesLeads` in `src/lib/sap.functions.ts`, admin-gated, updates `profiles.receives_leads`.
+### 3. `completeDay` — invalidate the dashboard cache
+No code change in the server fn itself, but in `src/routes/_authenticated.day.$day.tsx` after `complete(...)` succeeds, also call `queryClient.invalidateQueries({ queryKey: ["days"] })` so the dashboard reflects the new completion + the next-day unlock immediately when the user navigates back. (Right now only the current day query is refetched.)
+
+### 4. Dashboard — no logic change needed
+The existing `Dashboard` already renders `locked` / `completed` / `unlocked` correctly via `computed_status`. Once the server returns real statuses, the lock icon and the gold checkmark will appear automatically.
 
 ## What does NOT change
-- Login, approval flow, onboarding form — untouched.
-- Existing assignments already created — untouched (this only affects future imports).
-- Leads page UI, CSV/Sheet upload flow — unchanged; only the pool of eligible recipients narrows.
+
+- Approval flow, lead distribution, quiz/upload/NYC features — untouched.
+- The 15-day content itself — untouched.
+- Admin pages — untouched.
 
 ## Technical notes
-- Migration: `ALTER TABLE public.profiles ADD COLUMN receives_leads boolean NOT NULL DEFAULT false;`
-- RLS on `profiles` already restricts writes; the new server fn uses `supabaseAdmin` after verifying `has_role(uid, 'admin')`, matching the pattern of `adminSetStatus`.
-- Round-robin cursor in `lead_rotation_state` keeps working — it just rotates over the smaller, filtered list.
+
+- `day_progress` already has `(user_id, day_id, status, completed_at)` and a unique `(user_id, day_id)` constraint (used by the upsert in `completeDay`), so no migration is needed.
+- Status is computed in JS after one `days` query + one `day_progress` query — O(15), trivial cost.
+- Admin users get the same gating on the dashboard. If you want admins to see every day unlocked for testing, say so and I'll add an `isAdmin` bypass.
 
 ## Open question
-Default value for `receives_leads`: **false** (safer, admin opts people in) or **true** (every approved trainee gets leads unless toggled off)? My plan above uses **false**. Tell me if you'd rather have **true**.
+
+Should the very first unlocked-but-not-started day get a subtle "Start here" hint on the dashboard card, or keep the current minimal look?
