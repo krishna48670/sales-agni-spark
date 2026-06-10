@@ -43,9 +43,10 @@ function istToUtcIso(istDate: Date, minutesOfDay: number): string {
 }
 function dailyCapForDay(currentDay: number): number {
   if (currentDay >= 8) return 20;
-  if (currentDay >= 2) return 5 + Math.floor(Math.random() * 6); // 5..10
-  return 0;
+  if (currentDay >= 2 && currentDay <= 7) return 5 + Math.floor(Math.random() * 6); // 5..10
+  return 0; // Day 1 / no progress → skipped
 }
+
 /** Generate `count` scheduled ISO timestamps for a trainee, respecting Mon–Sat 11–18 IST and the daily cap. */
 function generateSlotsForTrainee(count: number, currentDay: number): string[] {
   const slots: string[] = [];
