@@ -75,6 +75,20 @@ function DayPage() {
         {d.subtitle && <p className="mt-2 text-muted-foreground">{d.subtitle}</p>}
       </header>
 
+      {d.day_number >= 2 && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-primary/40 bg-primary/5 p-4">
+          <div>
+            <p className="text-sm font-semibold">Track your leads in LRMS</p>
+            <p className="text-xs text-muted-foreground">
+              Log AOI, call connected (Yes/No) and outcome for every lead released to you.
+            </p>
+          </div>
+          <Link to="/lrms" className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
+            Open LRMS →
+          </Link>
+        </Card>
+      )}
+
       {d.description && (
         <Card className="p-5">
           <div className="prose prose-invert max-w-none text-sm prose-a:text-primary prose-a:underline">
