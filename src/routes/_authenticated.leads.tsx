@@ -10,11 +10,33 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { useMe } from "@/hooks/use-me";
+import { LeadAssignmentsTable } from "@/components/sap/LeadAssignmentsTable";
 
 export const Route = createFileRoute("/_authenticated/leads")({
   head: () => ({ meta: [{ title: "My leads · SAP" }] }),
-  component: LeadsPage,
+  component: LeadsPageWrapper,
 });
+
+function LeadsPageWrapper() {
+  const { data: me, isLoading } = useMe();
+  if (isLoading) return null;
+  if (me?.isAdmin) {
+    return (
+      <div className="space-y-6">
+        <header>
+          <p className="text-xs uppercase tracking-[0.25em] text-primary">Admin</p>
+          <h1 className="display mt-1 text-3xl">All lead assignments</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Filter by trainee and day (2–15). Totals reflect current filters.
+          </p>
+        </header>
+        <LeadAssignmentsTable />
+      </div>
+    );
+  }
+  return <LeadsPage />;
+}
 
 const IST = "Asia/Kolkata";
 const fmt = (iso?: string | null) =>
