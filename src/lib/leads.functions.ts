@@ -13,8 +13,9 @@ import {
 /* ---------- IST business-hours scheduling helpers ---------- */
 // IST is UTC+5:30; we work entirely in IST minutes-of-day and an IST date cursor.
 const IST_OFFSET_MIN = 330;
-const WORK_START_HOUR = 11; // inclusive
-const WORK_END_HOUR = 18;   // exclusive (so slots between 11:00 and 17:59 IST)
+const WORK_START_HOUR = 10; // inclusive (10:00 IST)
+const WORK_END_HOUR = 19;   // exclusive (last slot 18:59 IST, so window ends 7 PM)
+
 
 function istNow(): Date {
   // A Date object whose UTC fields equal "now in IST" — useful for day/weekday math.
