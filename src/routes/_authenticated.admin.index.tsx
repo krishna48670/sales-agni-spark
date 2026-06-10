@@ -33,6 +33,8 @@ function TraineeRow({
   const setStatus = useServerFn(adminSetStatus);
   const grant = useServerFn(adminGrantAdmin);
   const setReceives = useServerFn(adminSetReceivesLeads);
+  const delUser = useServerFn(adminDeleteUser);
+
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
