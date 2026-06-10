@@ -220,9 +220,15 @@ function DayPage() {
       )}
 
       <div className="border-t border-border pt-6">
-        <Button onClick={markDone} className="bg-primary text-primary-foreground">
-          <CheckCircle2 className="mr-2 size-4" /> Mark Day {d.day_number} complete
-        </Button>
+        {data.progress?.status === "completed" ? (
+          <Button disabled className="bg-green-600 text-white opacity-80 cursor-default">
+            <CheckCircle2 className="mr-2 size-4" /> Day {d.day_number} completed
+          </Button>
+        ) : (
+          <Button onClick={markDone} className="bg-primary text-primary-foreground">
+            <CheckCircle2 className="mr-2 size-4" /> Mark Day {d.day_number} complete
+          </Button>
+        )}
       </div>
     </div>
   );
