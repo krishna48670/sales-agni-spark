@@ -818,6 +818,23 @@ export const adminSetReceivesLeads = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const adminDeleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ user_id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    if (data.user_id === context.userId) throw new Error("You cannot delete your own account.");
+    // Clean up child rows that don't cascade from auth.users
+    await supabaseAdmin.from("lead_assignments").delete().eq("assigned_user_id", data.user_id);
+    await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id);
+    await supabaseAdmin.from("profiles").delete().eq("id", data.user_id);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.user_id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+
+
 
 export const adminAddLead = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
