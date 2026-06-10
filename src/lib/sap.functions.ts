@@ -1,7 +1,8 @@
-import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   generateNycQuestions,
   generateQuiz,
@@ -11,35 +12,35 @@ import {
 } from "./ai.server";
 import { BANKS, RUBRIC_BANKS, type BankItem, type RubricItem } from "./quiz-bank";
 
-// TEST-MODE: stub middleware — no auth required, provides admin context.
-const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
-  async ({ next }) =>
-    next({
-      context: {
-        supabase: supabaseAdmin,
-        userId: "00000000-0000-0000-0000-000000000000",
-        claims: {} as Record<string, unknown>,
-      },
-    }),
-);
-
 /* ---------- profile/me ---------- */
-export const getMe = createServerFn({ method: "GET" }).handler(async () => {
-  return {
-    userId: "test-user",
-    profile: {
-      status: "approved" as const,
-      full_name: "Test User",
-      email: "test@example.com",
-      phone: "",
-      working_hours_start: 9,
-      working_hours_end: 18,
-    },
-    roles: ["admin", "trainee"],
-    isAdmin: true,
-    isApproved: true,
-  };
-});
+export const getMe = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId, claims } = context;
+    const email = (claims as any)?.email ?? "";
+
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const { data: rolesRows } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+    const roles = (rolesRows ?? []).map((r) => r.role);
+
+    return {
+      userId,
+      email,
+      profile: profile ?? null,
+      roles,
+      isAdmin: roles.includes("admin"),
+      isApproved: profile?.status === "approved",
+      needsOnboarding: !profile || !profile.full_name || !profile.phone,
+    };
+  });
 
 
 
