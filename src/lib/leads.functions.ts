@@ -2,11 +2,97 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   extractSheetId,
   fetchGoogleSheetRows,
   normalizeLeadRow,
+  sendGmail,
 } from "./leads.server";
+
+/* ---------- IST business-hours scheduling helpers ---------- */
+// IST is UTC+5:30; we work entirely in IST minutes-of-day and an IST date cursor.
+const IST_OFFSET_MIN = 330;
+const WORK_START_HOUR = 11; // inclusive
+const WORK_END_HOUR = 18;   // exclusive (so slots between 11:00 and 17:59 IST)
+
+function istNow(): Date {
+  // A Date object whose UTC fields equal "now in IST" — useful for day/weekday math.
+  return new Date(Date.now() + IST_OFFSET_MIN * 60_000);
+}
+function istWeekday(d: Date): number {
+  return d.getUTCDay(); // 0 Sun … 6 Sat
+}
+function nextIstBusinessDay(d: Date): Date {
+  const next = new Date(d);
+  do {
+    next.setUTCDate(next.getUTCDate() + 1);
+  } while (istWeekday(next) === 0);
+  return next;
+}
+// Convert "IST date + minutes-of-day" → real ISO timestamp.
+function istToUtcIso(istDate: Date, minutesOfDay: number): string {
+  const utcMs = Date.UTC(
+    istDate.getUTCFullYear(),
+    istDate.getUTCMonth(),
+    istDate.getUTCDate(),
+    0, 0, 0,
+  ) + (minutesOfDay - IST_OFFSET_MIN) * 60_000;
+  return new Date(utcMs).toISOString();
+}
+function dailyCapForDay(currentDay: number): number {
+  if (currentDay >= 8) return 20;
+  if (currentDay >= 2) return 5 + Math.floor(Math.random() * 6); // 5..10
+  return 0;
+}
+/** Generate `count` scheduled ISO timestamps for a trainee, respecting Mon–Sat 11–18 IST and the daily cap. */
+function generateSlotsForTrainee(count: number, currentDay: number): string[] {
+  const slots: string[] = [];
+  if (count <= 0) return slots;
+
+  const now = istNow();
+  let cursor = new Date(now);
+  // Start tomorrow if today is Sunday or already past 18:00 IST.
+  if (istWeekday(cursor) === 0) cursor = nextIstBusinessDay(cursor);
+
+  while (slots.length < count) {
+    const isToday = cursor.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+    const minStart = WORK_START_HOUR * 60;
+    const maxEnd = WORK_END_HOUR * 60;
+    const todayMin = isToday ? Math.max(minStart, now.getUTCHours() * 60 + now.getUTCMinutes() + 1) : minStart;
+    if (todayMin >= maxEnd) {
+      cursor = nextIstBusinessDay(cursor);
+      continue;
+    }
+    const cap = dailyCapForDay(currentDay);
+    if (cap === 0) break;
+    const todaySlots = Math.min(cap, count - slots.length);
+    const picks: number[] = [];
+    for (let i = 0; i < todaySlots; i++) {
+      const minutes = todayMin + Math.floor(Math.random() * (maxEnd - todayMin));
+      picks.push(minutes);
+    }
+    picks.sort((a, b) => a - b);
+    for (const m of picks) slots.push(istToUtcIso(cursor, m));
+    cursor = nextIstBusinessDay(cursor);
+  }
+  return slots;
+}
+
+async function trainingDayForUser(userId: string): Promise<number> {
+  // Current "training day" = highest completed day_number + 1, capped at 15. 0 if none.
+  const { data } = await supabaseAdmin
+    .from("day_progress")
+    .select("day_id, status, days:day_id ( day_number )")
+    .eq("user_id", userId)
+    .eq("status", "completed");
+  let max = 0;
+  for (const row of (data ?? []) as any[]) {
+    const n = row.days?.day_number ?? 0;
+    if (n > max) max = n;
+  }
+  return Math.min(max + 1, 15);
+}
 
 const LeadRowSchema = z.object({
   lead_name: z.string().min(1).max(200),
