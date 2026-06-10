@@ -93,10 +93,32 @@ function TraineeRow({
         <Button size="sm" variant="ghost" onClick={() => onAct(() => grant({ data: { user_id: t.id } }), "Granted admin")}>
           Make admin
         </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button size="sm" variant="destructive">Delete</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete {t.full_name || t.email}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Permanently removes the user, their profile, role and lead assignments. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => onAct(() => delUser({ data: { user_id: t.id } }), "User deleted")}
+              >
+                Delete user
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </Card>
   );
 }
+
 
 function AdminTrainees() {
   const list = useServerFn(adminListTrainees);
