@@ -1,0 +1,1 @@
+UPDATE public.days SET resource_links = '[{"label":"LGS Webpage","type":"web","url":"https://lgs4month.lovable.app"}]'::jsonb WHERE day_number = 4;
