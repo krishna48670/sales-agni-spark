@@ -84,7 +84,7 @@ function LeadsPage() {
         {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {!isLoading && assigned.length === 0 && (
           <Card className="p-5 text-sm text-muted-foreground">
-            No active leads right now. New leads are released between 11 AM – 6 PM IST, Mon–Sat.
+            No active leads right now. New leads are released between 10 AM – 7 PM IST, Mon–Sat.
           </Card>
         )}
         <div className="space-y-3">
