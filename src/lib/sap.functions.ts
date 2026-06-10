@@ -63,20 +63,36 @@ export const updateProfile = createServerFn({ method: "POST" })
   });
 
 /* ---------- days + progress ---------- */
-export const listDaysWithProgress = createServerFn({ method: "GET" }).handler(async () => {
-  const { data: days, error } = await supabaseAdmin.from("days").select("*").order("day_number");
-  if (error) throw new Error(error.message);
-  const list = (days ?? []).map((d) => ({
-    ...d,
-    progress: null,
-    computed_status: "unlocked",
-  }));
-  return { days: list };
-});
+export const listDaysWithProgress = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId } = context;
+    const { data: days, error } = await supabaseAdmin.from("days").select("*").order("day_number");
+    if (error) throw new Error(error.message);
+
+    const { data: progressRows } = await supabaseAdmin
+      .from("day_progress")
+      .select("day_id, status, completed_at")
+      .eq("user_id", userId);
+    const progressByDay = new Map((progressRows ?? []).map((p) => [p.day_id, p]));
+
+    const sorted = (days ?? []).slice().sort((a, b) => a.day_number - b.day_number);
+    let prevCompleted = true; // Day 1 always unlocked
+    const list = sorted.map((d) => {
+      const progress = progressByDay.get(d.id) ?? null;
+      const isCompleted = progress?.status === "completed";
+      const status = isCompleted ? "completed" : prevCompleted ? "unlocked" : "locked";
+      prevCompleted = isCompleted;
+      return { ...d, progress, computed_status: status };
+    });
+    return { days: list };
+  });
 
 export const getDay = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ day_number: z.number().int() }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { userId } = context;
     const { data: day, error } = await supabaseAdmin
       .from("days")
       .select("*")
@@ -84,8 +100,33 @@ export const getDay = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error || !day) throw new Error("Day not found");
 
-    // Testing: all days are open, no gating.
-    return { day, progress: null };
+    if (day.day_number > 1) {
+      const { data: prevDay } = await supabaseAdmin
+        .from("days")
+        .select("id")
+        .eq("day_number", day.day_number - 1)
+        .maybeSingle();
+      if (prevDay) {
+        const { data: prevProgress } = await supabaseAdmin
+          .from("day_progress")
+          .select("status")
+          .eq("user_id", userId)
+          .eq("day_id", prevDay.id)
+          .maybeSingle();
+        if (prevProgress?.status !== "completed") {
+          throw new Error(`Complete Day ${day.day_number - 1} first.`);
+        }
+      }
+    }
+
+    const { data: progress } = await supabaseAdmin
+      .from("day_progress")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("day_id", day.id)
+      .maybeSingle();
+
+    return { day, progress: progress ?? null };
   });
 
 export const completeDay = createServerFn({ method: "POST" })

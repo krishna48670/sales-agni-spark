@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -42,6 +42,7 @@ function DayPage() {
   const { day } = useParams({ from: "/_authenticated/day/$day" });
   const fetchDay = useServerFn(getDay);
   const complete = useServerFn(completeDay);
+  const queryClient = useQueryClient();
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["day", day],
     queryFn: () => fetchDay({ data: { day_number: parseInt(day, 10) } }),
@@ -53,6 +54,7 @@ function DayPage() {
     try {
       await complete({ data: { day_id: data.day.id } });
       toast.success("Day marked complete. Next day unlocked.");
+      await queryClient.invalidateQueries({ queryKey: ["days"] });
       await refetch();
     } catch (e: any) { toast.error(e.message); }
   };
