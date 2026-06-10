@@ -50,6 +50,7 @@ export const updateProfile = createServerFn({ method: "POST" })
     z.object({
       full_name: z.string().min(1).max(120).optional(),
       phone: z.string().max(30).optional(),
+      email: z.string().email().max(255).optional(),
       working_hours_start: z.number().min(0).max(23).optional(),
       working_hours_end: z.number().min(0).max(23).optional(),
     }),
