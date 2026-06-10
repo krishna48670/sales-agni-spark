@@ -8,10 +8,16 @@ import {
   adminSetStatus,
   adminGrantAdmin,
   adminSetReceivesLeads,
+  adminDeleteUser,
 } from "@/lib/sap.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminTrainees,
@@ -27,6 +33,8 @@ function TraineeRow({
   const setStatus = useServerFn(adminSetStatus);
   const grant = useServerFn(adminGrantAdmin);
   const setReceives = useServerFn(adminSetReceivesLeads);
+  const delUser = useServerFn(adminDeleteUser);
+
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -85,10 +93,32 @@ function TraineeRow({
         <Button size="sm" variant="ghost" onClick={() => onAct(() => grant({ data: { user_id: t.id } }), "Granted admin")}>
           Make admin
         </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button size="sm" variant="destructive">Delete</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete {t.full_name || t.email}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Permanently removes the user, their profile, role and lead assignments. This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => onAct(() => delUser({ data: { user_id: t.id } }), "User deleted")}
+              >
+                Delete user
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </Card>
   );
 }
+
 
 function AdminTrainees() {
   const list = useServerFn(adminListTrainees);
