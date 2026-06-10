@@ -263,7 +263,7 @@ export const importLeads = createServerFn({ method: "POST" })
         const subject = `${n} new lead${n === 1 ? "" : "s"} added to your LRMS pool`;
         const text = `Hi ${t.full_name || "there"},
 
-${n} new lead${n === 1 ? " has" : "s have"} been added to your LRMS pool. They'll be released to you between 11 AM and 6 PM IST, Monday to Saturday.
+${n} new lead${n === 1 ? " has" : "s have"} been added to your LRMS pool. They'll be released to you between 10 AM and 7 PM IST, Monday to Saturday.
 
 Open your LRMS to track outcomes:
 https://sales-agni-spark.lovable.app/lrms
@@ -272,7 +272,7 @@ https://sales-agni-spark.lovable.app/lrms
         const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#222;line-height:1.5">
           <h2 style="margin:0 0 12px">${n} new lead${n === 1 ? "" : "s"} in your LRMS</h2>
           <p>Hi ${t.full_name || "there"},</p>
-          <p><strong>${n}</strong> new lead${n === 1 ? " has" : "s have"} been added to your LRMS pool. They will be released to you between <strong>11 AM and 6 PM IST</strong>, Monday to Saturday.</p>
+          <p><strong>${n}</strong> new lead${n === 1 ? " has" : "s have"} been added to your LRMS pool. They will be released to you between <strong>10 AM and 7 PM IST</strong>, Monday to Saturday.</p>
           <p><a href="https://sales-agni-spark.lovable.app/lrms" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:6px;text-decoration:none">Open LRMS →</a></p>
           <p style="color:#666;font-size:13px">— Sales Agni Spark Team</p>
         </div>`;
