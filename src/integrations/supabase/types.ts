@@ -348,6 +348,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string | null
+          receives_leads: boolean
           reporting_manager_id: string | null
           status: Database["public"]["Enums"]["account_status"]
           updated_at: string
@@ -360,6 +361,7 @@ export type Database = {
           full_name?: string
           id: string
           phone?: string | null
+          receives_leads?: boolean
           reporting_manager_id?: string | null
           status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string
@@ -372,6 +374,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string | null
+          receives_leads?: boolean
           reporting_manager_id?: string | null
           status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string
