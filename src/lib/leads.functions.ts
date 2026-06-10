@@ -192,11 +192,38 @@ export const importLeads = createServerFn({ method: "POST" })
       .maybeSingle();
     let cursor = state?.cursor ?? 0;
 
+    // Pre-compute current training day + per-trainee slot generator state.
+    const trainingDays = new Map<string, number>();
+    for (const t of trainees) {
+      trainingDays.set(t.id, await trainingDayForUser(t.id));
+    }
+    const pendingByTrainee = new Map<string, string[]>(); // trainee.id -> queued slot ISOs
+    function nextSlotFor(traineeId: string): string {
+      const q = pendingByTrainee.get(traineeId) ?? [];
+      if (q.length === 0) {
+        const day = trainingDays.get(traineeId) ?? 0;
+        // Generate a batch of slots (cap-respecting); refill 30 at a time.
+        const fresh = generateSlotsForTrainee(30, Math.max(day, 2));
+        q.push(...fresh);
+      }
+      const slot = q.shift()!;
+      pendingByTrainee.set(traineeId, q);
+      return slot;
+    }
+
+    const newCountByTrainee = new Map<string, number>();
     const assignments = insertedLeads.map((lead) => {
-      const trainee = trainees[cursor % trainees.length];
+      // Skip trainees who shouldn't receive leads yet (Day 1 or no progress).
+      let trainee = trainees[cursor % trainees.length];
+      let attempts = 0;
+      while ((trainingDays.get(trainee.id) ?? 0) < 2 && attempts < trainees.length) {
+        cursor = (cursor + 1) % trainees.length;
+        trainee = trainees[cursor % trainees.length];
+        attempts++;
+      }
       cursor = (cursor + 1) % Math.max(trainees.length, 1);
-      const offsetMs = Math.floor(Math.random() * 24 * 60 * 60 * 1000);
-      const sendAt = new Date(Date.now() + offsetMs).toISOString();
+      const sendAt = nextSlotFor(trainee.id);
+      newCountByTrainee.set(trainee.id, (newCountByTrainee.get(trainee.id) ?? 0) + 1);
       return {
         lead_id: lead.id,
         assigned_user_id: trainee.id,
@@ -217,13 +244,91 @@ export const importLeads = createServerFn({ method: "POST" })
       .update({ cursor, updated_at: new Date().toISOString() })
       .eq("id", 1);
 
+    // Pool-notification emails: one summary per trainee per import (best-effort).
+    let notified = 0;
+    for (const t of trainees) {
+      const n = newCountByTrainee.get(t.id) ?? 0;
+      if (n === 0 || !t.email) continue;
+      try {
+        const subject = `${n} new lead${n === 1 ? "" : "s"} added to your LRMS pool`;
+        const text = `Hi ${t.full_name || "there"},
+
+${n} new lead${n === 1 ? " has" : "s have"} been added to your LRMS pool. They'll be released to you between 11 AM and 6 PM IST, Monday to Saturday.
+
+Open your LRMS to track outcomes:
+https://sales-agni-spark.lovable.app/lrms
+
+— Sales Agni Spark Team`;
+        const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#222;line-height:1.5">
+          <h2 style="margin:0 0 12px">${n} new lead${n === 1 ? "" : "s"} in your LRMS</h2>
+          <p>Hi ${t.full_name || "there"},</p>
+          <p><strong>${n}</strong> new lead${n === 1 ? " has" : "s have"} been added to your LRMS pool. They will be released to you between <strong>11 AM and 6 PM IST</strong>, Monday to Saturday.</p>
+          <p><a href="https://sales-agni-spark.lovable.app/lrms" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:6px;text-decoration:none">Open LRMS →</a></p>
+          <p style="color:#666;font-size:13px">— Sales Agni Spark Team</p>
+        </div>`;
+        await sendGmail({ to: t.email, subject, htmlBody: html, textBody: text });
+        notified++;
+      } catch (err) {
+        console.error("Pool notification failed", t.email, err);
+      }
+    }
+
     return {
       ok: true,
       imported: insertedLeads.length,
       assigned: assignments.length,
       trainees: trainees.length,
+      notified,
     };
   });
+
+/* ---------- LRMS: trainee's own assignments ---------- */
+export const listMyLeads = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: assignments } = await supabaseAdmin
+      .from("lead_assignments")
+      .select("*")
+      .eq("assigned_user_id", context.userId)
+      .order("scheduled_send_at", { ascending: false })
+      .limit(1000);
+    if (!assignments || assignments.length === 0) return { assignments: [] };
+    const leadIds = [...new Set(assignments.map((a) => a.lead_id))];
+    const { data: leads } = await supabaseAdmin
+      .from("leads_pool")
+      .select("id, lead_name, phone, business, lead_email, turnover, lead_date, lead_time")
+      .in("id", leadIds);
+    const leadMap = new Map((leads ?? []).map((l) => [l.id, l]));
+    return {
+      assignments: assignments.map((a) => ({ ...a, lead: leadMap.get(a.lead_id) ?? null })),
+    };
+  });
+
+/* ---------- LRMS: trainee updates outcome on their own assignment ---------- */
+export const updateLeadOutcome = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      assignment_id: z.string().uuid(),
+      call_connected: z.boolean().nullable(),
+      outcome_notes: z.string().max(2000).nullable(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await supabaseAdmin
+      .from("lead_assignments")
+      .update({
+        call_connected: data.call_connected,
+        outcome_notes: data.outcome_notes,
+        outcome_updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.assignment_id)
+      .eq("assigned_user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+
 
 /* ---------- List assignments (admin view) ---------- */
 export const listAssignments = createServerFn({ method: "GET" }).handler(async () => {
