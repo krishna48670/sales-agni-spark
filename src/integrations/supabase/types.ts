@@ -101,7 +101,9 @@ export type Database = {
         Row: {
           assigned_user_id: string
           call_connected: boolean | null
+          called_at: string | null
           created_at: string
+          delta_seconds: number | null
           error: string | null
           gmail_message_id: string | null
           id: string
@@ -115,7 +117,9 @@ export type Database = {
         Insert: {
           assigned_user_id: string
           call_connected?: boolean | null
+          called_at?: string | null
           created_at?: string
+          delta_seconds?: number | null
           error?: string | null
           gmail_message_id?: string | null
           id?: string
@@ -129,7 +133,9 @@ export type Database = {
         Update: {
           assigned_user_id?: string
           call_connected?: boolean | null
+          called_at?: string | null
           created_at?: string
+          delta_seconds?: number | null
           error?: string | null
           gmail_message_id?: string | null
           id?: string
