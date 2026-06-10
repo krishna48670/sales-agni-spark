@@ -57,7 +57,7 @@ function AuthLayout() {
             <NavLink to="/pad" icon={ClipboardList}>PAD</NavLink>
             <NavLink to="/leads" icon={Phone}>Leads</NavLink>
             <NavLink to="/settings" icon={UserCog}>Settings</NavLink>
-            <NavLink to="/admin" icon={Shield}>Admin</NavLink>
+            {me.isAdmin && <NavLink to="/admin" icon={Shield}>Admin</NavLink>}
           </nav>
           <div className="flex items-center gap-2">
             <span className="hidden text-xs text-muted-foreground sm:inline">{me?.profile?.full_name ?? me?.profile?.email ?? ""}</span>
