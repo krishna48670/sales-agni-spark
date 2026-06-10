@@ -1,10 +1,14 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, Outlet } from "@tanstack/react-router";
+import { useMe } from "@/hooks/use-me";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
 function AdminLayout() {
+  const { data: me, isLoading } = useMe();
+  if (isLoading) return null;
+  if (!me?.isAdmin) return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="space-y-6">
