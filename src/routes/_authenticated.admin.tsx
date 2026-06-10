@@ -19,6 +19,7 @@ function AdminLayout() {
           {[
             { to: "/admin", label: "Trainees" },
             { to: "/admin/leads", label: "Leads pool" },
+            { to: "/admin/lrms", label: "LRMS" },
             { to: "/admin/leaderboard", label: "Leaderboard" },
           ].map((t) => (
             <Link key={t.to} to={t.to} activeOptions={{ exact: true }}
