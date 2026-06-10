@@ -72,16 +72,18 @@ export const parseGoogleSheet = createServerFn({ method: "POST" })
 export const importLeads = createServerFn({ method: "POST" })
   .inputValidator(ImportInput)
   .handler(async ({ data }) => {
-    // Approved trainees, deterministic order.
+    // Approved trainees who are flagged to receive leads (excludes demo/test accounts).
     const { data: trainees, error: tErr } = await supabaseAdmin
       .from("profiles")
       .select("id, full_name, email")
       .eq("status", "approved")
+      .eq("receives_leads", true)
       .order("created_at", { ascending: true });
     if (tErr) throw new Error(tErr.message);
     if (!trainees || trainees.length === 0) {
-      throw new Error("No approved trainees to assign leads to.");
+      throw new Error("No trainees are marked as lead recipients. Enable 'Receives leads' on at least one trainee in Admin → Trainees.");
     }
+
 
     // Insert leads in batches to avoid payload/row limits.
     const BATCH = 500;
