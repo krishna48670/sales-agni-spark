@@ -42,7 +42,8 @@ function DayPage() {
   const { day } = useParams({ from: "/_authenticated/day/$day" });
   const fetchDay = useServerFn(getDay);
   const complete = useServerFn(completeDay);
-  const { data, isLoading, refetch } = useQuery({
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery({
     queryKey: ["day", day],
     queryFn: () => fetchDay({ data: { day_number: parseInt(day, 10) } }),
     retry: false,
@@ -53,6 +54,7 @@ function DayPage() {
     try {
       await complete({ data: { day_id: data.day.id } });
       toast.success("Day marked complete. Next day unlocked.");
+      await queryClient.invalidateQueries({ queryKey: ["days"] });
       await refetch();
     } catch (e: any) { toast.error(e.message); }
   };
