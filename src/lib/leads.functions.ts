@@ -159,14 +159,22 @@ export const importLeads = createServerFn({ method: "POST" })
   .inputValidator(ImportInput)
   .handler(async ({ data }) => {
     // Approved trainees who are flagged to receive leads (excludes demo/test accounts).
-    const { data: trainees, error: tErr } = await supabaseAdmin
+    const { data: traineesRaw, error: tErr } = await supabaseAdmin
       .from("profiles")
       .select("id, full_name, email")
       .eq("status", "approved")
       .eq("receives_leads", true)
       .order("created_at", { ascending: true });
     if (tErr) throw new Error(tErr.message);
-    if (!trainees || trainees.length === 0) {
+
+    const excludedEmails = new Set([
+      "jitesh@jiteshmanwani.com",
+      "jiteshmanwanioffice@gmail.com",
+      "jiteshmanwani@gmail.com",
+    ]);
+    const trainees = (traineesRaw ?? []).filter((t) => !excludedEmails.has(t.email?.toLowerCase()?.trim()));
+
+    if (trainees.length === 0) {
       throw new Error("No trainees are marked as lead recipients. Enable 'Receives leads' on at least one trainee in Admin → Trainees.");
     }
 
