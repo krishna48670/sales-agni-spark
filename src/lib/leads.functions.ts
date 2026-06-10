@@ -336,6 +336,44 @@ export const updateLeadOutcome = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/* ---------- Log call on assignment with auto-calculated delta ---------- */
+export const logAssignmentCall = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      assignment_id: z.string().uuid(),
+      call_connected: z.boolean(),
+      outcome_notes: z.string().max(2000).optional().default(""),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: row, error: readErr } = await supabaseAdmin
+      .from("lead_assignments")
+      .select("id, assigned_user_id, sent_at, scheduled_send_at, called_at")
+      .eq("id", data.assignment_id)
+      .single();
+    if (readErr || !row) throw new Error("Assignment not found");
+    if (row.assigned_user_id !== context.userId) throw new Error("Not your lead");
+    if (row.called_at) throw new Error("Already logged");
+
+    const calledAt = new Date();
+    const baseline = new Date(row.sent_at ?? row.scheduled_send_at);
+    const delta = Math.max(0, Math.round((calledAt.getTime() - baseline.getTime()) / 1000));
+
+    const { error } = await supabaseAdmin
+      .from("lead_assignments")
+      .update({
+        called_at: calledAt.toISOString(),
+        delta_seconds: delta,
+        call_connected: data.call_connected,
+        outcome_notes: data.outcome_notes ?? "",
+        outcome_updated_at: calledAt.toISOString(),
+      })
+      .eq("id", data.assignment_id);
+    if (error) throw new Error(error.message);
+    return { ok: true, delta_seconds: delta, within_4_min: delta <= 240 };
+  });
+
 
 
 /* ---------- List assignments (admin view) ---------- */
