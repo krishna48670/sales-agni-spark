@@ -100,33 +100,42 @@ export type Database = {
       lead_assignments: {
         Row: {
           assigned_user_id: string
+          call_connected: boolean | null
           created_at: string
           error: string | null
           gmail_message_id: string | null
           id: string
           lead_id: string
+          outcome_notes: string | null
+          outcome_updated_at: string | null
           scheduled_send_at: string
           sent_at: string | null
           status: string
         }
         Insert: {
           assigned_user_id: string
+          call_connected?: boolean | null
           created_at?: string
           error?: string | null
           gmail_message_id?: string | null
           id?: string
           lead_id: string
+          outcome_notes?: string | null
+          outcome_updated_at?: string | null
           scheduled_send_at: string
           sent_at?: string | null
           status?: string
         }
         Update: {
           assigned_user_id?: string
+          call_connected?: boolean | null
           created_at?: string
           error?: string | null
           gmail_message_id?: string | null
           id?: string
           lead_id?: string
+          outcome_notes?: string | null
+          outcome_updated_at?: string | null
           scheduled_send_at?: string
           sent_at?: string | null
           status?: string
