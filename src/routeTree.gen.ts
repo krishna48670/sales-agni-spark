@@ -15,13 +15,11 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
 import { Route as AuthenticatedPadRouteImport } from './routes/_authenticated.pad'
-import { Route as AuthenticatedLrmsRouteImport } from './routes/_authenticated.lrms'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated.leads'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated.admin.index'
 import { Route as AuthenticatedDayDayRouteImport } from './routes/_authenticated.day.$day'
-import { Route as AuthenticatedAdminLrmsRouteImport } from './routes/_authenticated.admin.lrms'
 import { Route as AuthenticatedAdminLeadsRouteImport } from './routes/_authenticated.admin.leads'
 import { Route as AuthenticatedAdminLeaderboardRouteImport } from './routes/_authenticated.admin.leaderboard'
 import { Route as ApiPublicHooksDispatchLeadEmailsRouteImport } from './routes/api/public/hooks/dispatch-lead-emails'
@@ -56,11 +54,6 @@ const AuthenticatedPadRoute = AuthenticatedPadRouteImport.update({
   path: '/pad',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedLrmsRoute = AuthenticatedLrmsRouteImport.update({
-  id: '/lrms',
-  path: '/lrms',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedLeadsRoute = AuthenticatedLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
@@ -85,11 +78,6 @@ const AuthenticatedDayDayRoute = AuthenticatedDayDayRouteImport.update({
   id: '/day/$day',
   path: '/day/$day',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAdminLrmsRoute = AuthenticatedAdminLrmsRouteImport.update({
-  id: '/lrms',
-  path: '/lrms',
-  getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
 const AuthenticatedAdminLeadsRoute = AuthenticatedAdminLeadsRouteImport.update({
   id: '/leads',
@@ -122,12 +110,10 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leads': typeof AuthenticatedLeadsRoute
-  '/lrms': typeof AuthenticatedLrmsRoute
   '/pad': typeof AuthenticatedPadRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
-  '/admin/lrms': typeof AuthenticatedAdminLrmsRoute
   '/day/$day': typeof AuthenticatedDayDayRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
@@ -139,12 +125,10 @@ export interface FileRoutesByTo {
   '/pending': typeof PendingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leads': typeof AuthenticatedLeadsRoute
-  '/lrms': typeof AuthenticatedLrmsRoute
   '/pad': typeof AuthenticatedPadRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
-  '/admin/lrms': typeof AuthenticatedAdminLrmsRoute
   '/day/$day': typeof AuthenticatedDayDayRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
@@ -159,12 +143,10 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
-  '/_authenticated/lrms': typeof AuthenticatedLrmsRoute
   '/_authenticated/pad': typeof AuthenticatedPadRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/_authenticated/admin/leads': typeof AuthenticatedAdminLeadsRoute
-  '/_authenticated/admin/lrms': typeof AuthenticatedAdminLrmsRoute
   '/_authenticated/day/$day': typeof AuthenticatedDayDayRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
@@ -179,12 +161,10 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dashboard'
     | '/leads'
-    | '/lrms'
     | '/pad'
     | '/settings'
     | '/admin/leaderboard'
     | '/admin/leads'
-    | '/admin/lrms'
     | '/day/$day'
     | '/admin/'
     | '/admin/trainee/$id'
@@ -196,12 +176,10 @@ export interface FileRouteTypes {
     | '/pending'
     | '/dashboard'
     | '/leads'
-    | '/lrms'
     | '/pad'
     | '/settings'
     | '/admin/leaderboard'
     | '/admin/leads'
-    | '/admin/lrms'
     | '/day/$day'
     | '/admin'
     | '/admin/trainee/$id'
@@ -215,12 +193,10 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/leads'
-    | '/_authenticated/lrms'
     | '/_authenticated/pad'
     | '/_authenticated/settings'
     | '/_authenticated/admin/leaderboard'
     | '/_authenticated/admin/leads'
-    | '/_authenticated/admin/lrms'
     | '/_authenticated/day/$day'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/trainee/$id'
@@ -279,13 +255,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/lrms': {
-      id: '/_authenticated/lrms'
-      path: '/lrms'
-      fullPath: '/lrms'
-      preLoaderRoute: typeof AuthenticatedLrmsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/leads': {
       id: '/_authenticated/leads'
       path: '/leads'
@@ -321,13 +290,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDayDayRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/lrms': {
-      id: '/_authenticated/admin/lrms'
-      path: '/lrms'
-      fullPath: '/admin/lrms'
-      preLoaderRoute: typeof AuthenticatedAdminLrmsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/leads': {
       id: '/_authenticated/admin/leads'
       path: '/leads'
@@ -362,7 +324,6 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminLeaderboardRoute: typeof AuthenticatedAdminLeaderboardRoute
   AuthenticatedAdminLeadsRoute: typeof AuthenticatedAdminLeadsRoute
-  AuthenticatedAdminLrmsRoute: typeof AuthenticatedAdminLrmsRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminTraineeIdRoute: typeof AuthenticatedAdminTraineeIdRoute
 }
@@ -370,7 +331,6 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminLeaderboardRoute: AuthenticatedAdminLeaderboardRoute,
   AuthenticatedAdminLeadsRoute: AuthenticatedAdminLeadsRoute,
-  AuthenticatedAdminLrmsRoute: AuthenticatedAdminLrmsRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminTraineeIdRoute: AuthenticatedAdminTraineeIdRoute,
 }
@@ -382,7 +342,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedLeadsRoute: typeof AuthenticatedLeadsRoute
-  AuthenticatedLrmsRoute: typeof AuthenticatedLrmsRoute
   AuthenticatedPadRoute: typeof AuthenticatedPadRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedDayDayRoute: typeof AuthenticatedDayDayRoute
@@ -392,7 +351,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedLeadsRoute: AuthenticatedLeadsRoute,
-  AuthenticatedLrmsRoute: AuthenticatedLrmsRoute,
   AuthenticatedPadRoute: AuthenticatedPadRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedDayDayRoute: AuthenticatedDayDayRoute,
