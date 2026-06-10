@@ -43,7 +43,7 @@ function DayPage() {
   const fetchDay = useServerFn(getDay);
   const complete = useServerFn(completeDay);
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ["day", day],
     queryFn: () => fetchDay({ data: { day_number: parseInt(day, 10) } }),
     retry: false,
