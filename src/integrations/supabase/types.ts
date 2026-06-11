@@ -14,6 +14,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      _reschedule_tmp: {
+        Row: {
+          id: string
+          ts: string
+        }
+        Insert: {
+          id: string
+          ts: string
+        }
+        Update: {
+          id?: string
+          ts?: string
+        }
+        Relationships: []
+      }
       day_progress: {
         Row: {
           completed_at: string | null

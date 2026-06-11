@@ -1,0 +1,1 @@
+CREATE TABLE public._reschedule_tmp (id uuid PRIMARY KEY, ts timestamptz NOT NULL); GRANT ALL ON public._reschedule_tmp TO authenticated, service_role;
