@@ -144,6 +144,23 @@ export const completeDay = createServerFn({ method: "POST" })
       { onConflict: "user_id,day_id" },
     );
     if (error) throw new Error(error.message);
+
+    // If the just-completed day was Day 1, this trainee just became eligible for leads.
+    // Rebalance future unsent assignments so they start receiving from the shared pool.
+    try {
+      const { data: dayRow } = await supabaseAdmin
+        .from("days")
+        .select("day_number")
+        .eq("id", data.day_id)
+        .maybeSingle();
+      if (dayRow?.day_number === 1) {
+        const { rebalanceFutureAssignments } = await import("./leads.functions");
+        await rebalanceFutureAssignments();
+      }
+    } catch (err) {
+      console.error("auto-rebalance after Day 1 failed", err);
+    }
+
     return { ok: true };
   });
 

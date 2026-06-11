@@ -292,6 +292,84 @@ https://sales-agni-spark.lovable.app/lrms
     };
   });
 
+/* ---------- Rebalance future scheduled assignments across all eligible trainees ----------
+ * Pulls every future-scheduled, unsent assignment and re-distributes them round-robin
+ * across all approved trainees with `receives_leads=true` who have completed Day 1
+ * (training day >= 2). Uniqueness is enforced by the lead_assignments_lead_id_unique
+ * constraint, so the same lead can never land on two trainees. Times are regenerated
+ * Mon-Sat 10AM-7PM IST and respect the daily cap (5-10 per day through Day 10, then 20).
+ */
+export const rebalanceFutureAssignments = createServerFn({ method: "POST" })
+  .handler(async () => {
+    const excludedEmails = new Set([
+      "jitesh@jiteshmanwani.com",
+      "jiteshmanwanioffice@gmail.com",
+      "jiteshmanwani@gmail.com",
+    ]);
+
+    const { data: traineesRaw } = await supabaseAdmin
+      .from("profiles")
+      .select("id, full_name, email")
+      .eq("status", "approved")
+      .eq("receives_leads", true)
+      .order("created_at", { ascending: true });
+
+    const eligibles: { id: string; day: number }[] = [];
+    for (const t of traineesRaw ?? []) {
+      if (excludedEmails.has(t.email?.toLowerCase()?.trim() ?? "")) continue;
+      const day = await trainingDayForUser(t.id);
+      if (day >= 2) eligibles.push({ id: t.id, day });
+    }
+    if (eligibles.length === 0) {
+      return { ok: false, reason: "No eligible trainees (need Day 1 completed)." };
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data: future } = await supabaseAdmin
+      .from("lead_assignments")
+      .select("id, lead_id")
+      .eq("status", "scheduled")
+      .is("sent_at", null)
+      .gt("scheduled_send_at", nowIso)
+      .order("scheduled_send_at", { ascending: true });
+
+    if (!future || future.length === 0) {
+      return { ok: true, rebalanced: 0, trainees: eligibles.length };
+    }
+
+    // Per-trainee slot generators (cap-aware).
+    const queues = new Map<string, string[]>();
+    function nextSlot(traineeId: string, day: number): string {
+      const q = queues.get(traineeId) ?? [];
+      if (q.length === 0) q.push(...generateSlotsForTrainee(30, Math.max(day, 2)));
+      const s = q.shift()!;
+      queues.set(traineeId, q);
+      return s;
+    }
+
+    let cursor = 0;
+    const updates: { id: string; assigned_user_id: string; scheduled_send_at: string }[] = [];
+    for (const row of future) {
+      const t = eligibles[cursor % eligibles.length];
+      cursor++;
+      updates.push({
+        id: row.id,
+        assigned_user_id: t.id,
+        scheduled_send_at: nextSlot(t.id, t.day),
+      });
+    }
+
+    // Apply updates in batches (per-row UPDATE — no upsert because we keep the row id).
+    for (const u of updates) {
+      await supabaseAdmin
+        .from("lead_assignments")
+        .update({ assigned_user_id: u.assigned_user_id, scheduled_send_at: u.scheduled_send_at })
+        .eq("id", u.id);
+    }
+
+    return { ok: true, rebalanced: updates.length, trainees: eligibles.length };
+  });
+
 /* ---------- LRMS: trainee's own assignments ---------- */
 export const listMyLeads = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

@@ -1,0 +1,1 @@
+ALTER TABLE public.lead_assignments ADD CONSTRAINT lead_assignments_lead_id_unique UNIQUE (lead_id);
