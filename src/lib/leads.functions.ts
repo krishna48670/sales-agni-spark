@@ -42,8 +42,8 @@ function istToUtcIso(istDate: Date, minutesOfDay: number): string {
   return new Date(utcMs).toISOString();
 }
 function dailyCapForDay(currentDay: number): number {
-  if (currentDay >= 8) return 20;
-  if (currentDay >= 2 && currentDay <= 7) return 5 + Math.floor(Math.random() * 6); // 5..10
+  if (currentDay >= 11) return 20;
+  if (currentDay >= 2 && currentDay <= 10) return 5 + Math.floor(Math.random() * 6); // 5..10
   return 0; // Day 1 / no progress → skipped
 }
 
