@@ -230,12 +230,17 @@ export function normalizeLeadRow(row: Record<string, string>): NormalizedLead | 
   };
 }
 
+const DASHBOARD_URL =
+  process.env.PUBLIC_APP_URL?.replace(/\/$/, "") ||
+  "https://sales-agni-spark.lovable.app";
+
 export function composeLeadEmail(opts: {
   traineeName: string;
   lead: { lead_name: string; phone: string; business: string; source: string; notes: string; lead_email?: string; turnover?: string; lead_date?: string; lead_time?: string };
 }): { subject: string; html: string; text: string } {
   const { traineeName, lead } = opts;
   const subject = `New Lead Assigned: ${lead.lead_name}`;
+  const dashboardLink = `${DASHBOARD_URL}/leads`;
   const text = `Hi ${traineeName},
 
 A new lead has been assigned to you.
@@ -249,7 +254,10 @@ Turnover: ${lead.turnover || "—"}
 Source: ${lead.source || "—"}
 Notes: ${lead.notes || "—"}
 
-Please call this lead within the next 24 hours and log the outcome in your Sales Implementation Program dashboard.
+Open your dashboard to call and log the outcome:
+${dashboardLink}
+
+Please call this lead within the next 24 hours.
 
 Best,
 Sales Agni Spark Team`;
@@ -258,7 +266,7 @@ Sales Agni Spark Team`;
   <div style="font-family:Arial,sans-serif;max-width:560px;color:#222;line-height:1.5">
     <h2 style="color:#111;margin:0 0 12px">New Lead Assigned</h2>
     <p>Hi ${escapeHtml(traineeName)},</p>
-    <p>A new lead has been assigned to you. Please call within the next <strong>24 hours</strong> and log the outcome in your Sales Implementation Program dashboard.</p>
+    <p>A new lead has been assigned to you. Please call within the next <strong>24 hours</strong> and log the outcome in your dashboard.</p>
     <table style="border-collapse:collapse;margin:16px 0;width:100%">
       <tbody>
         ${row("Lead Name", lead.lead_name)}
@@ -271,6 +279,10 @@ Sales Agni Spark Team`;
         ${row("Notes", lead.notes || "—")}
       </tbody>
     </table>
+    <p style="margin:24px 0">
+      <a href="${escapeHtml(dashboardLink)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 22px;border-radius:6px;font-weight:600">Open Lead in Dashboard</a>
+    </p>
+    <p style="color:#666;font-size:13px">Or copy this link: <a href="${escapeHtml(dashboardLink)}" style="color:#666">${escapeHtml(dashboardLink)}</a></p>
     <p style="color:#666;font-size:13px">— Sales Agni Spark Team</p>
   </div>`;
 
