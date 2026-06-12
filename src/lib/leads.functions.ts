@@ -241,13 +241,14 @@ export const importLeads = createServerFn({ method: "POST" })
       trainingDays.set(t.id, await trainingDayForUser(t.id));
     }
     const pendingByTrainee = new Map<string, string[]>(); // trainee.id -> queued slot ISOs
+    const cursorByTrainee = new Map<string, SlotCursor | undefined>();
     function nextSlotFor(traineeId: string): string {
       const q = pendingByTrainee.get(traineeId) ?? [];
       if (q.length === 0) {
         const day = trainingDays.get(traineeId) ?? 0;
-        // Generate a batch of slots (cap-respecting); refill 30 at a time.
-        const fresh = generateSlotsForTrainee(30, Math.max(day, 2));
-        q.push(...fresh);
+        const { slots, cursor: nextCursor } = generateSlotsForTrainee(30, Math.max(day, 2), cursorByTrainee.get(traineeId));
+        q.push(...slots);
+        cursorByTrainee.set(traineeId, nextCursor);
       }
       const slot = q.shift()!;
       pendingByTrainee.set(traineeId, q);
