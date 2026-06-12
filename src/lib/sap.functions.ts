@@ -890,7 +890,7 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
       supabaseAdmin.from("profiles").select("*").eq("id", data.user_id).maybeSingle(),
       supabaseAdmin
         .from("day_progress")
-        .select("*, day:days(day_number, title)")
+        .select("*, day:days(day_number, title, quiz_kind, requires_nyc, requires_upload, requires_presentation, requires_self_review)")
         .eq("user_id", data.user_id),
       supabaseAdmin
         .from("quiz_attempts")
