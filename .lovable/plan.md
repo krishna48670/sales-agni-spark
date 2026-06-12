@@ -1,81 +1,57 @@
-# Admin: All Trainees Progress Overview
+## What changes
 
-Add a single page that shows every trainee's full training activity at a glance, plus a Day 1–15 status grid per trainee.
+All edits are content-only on existing `days` rows + a small label tweak in `_authenticated.day.$day.tsx`. No schema changes.
 
-## New route
+### Day 2 — add Calling Script + WhatsApp reporting + start tracker sheet
 
-`src/routes/_authenticated.admin.progress.tsx` → `/admin/progress`
+Add a **highlighted callout card** at the top of Day 2 (rendered like the existing "Watch first" card) containing:
 
-Add a "Progress" tab to the admin nav in `src/routes/_authenticated.admin.tsx` (next to Trainees / Leads pool / Leaderboard).
+- **Reporting rule:** From Day 2 onwards, every call you make must be reported in the **Sales WhatsApp group** — date, lead name, number, outcome.
+- **Basic calling script** (4 steps):
+  1. Ask the prospect's name to confirm you're speaking to the right person.
+  2. Introduce yourself (your name + Jitesh Manwani's team).
+  3. Open with the **customer-benefit line** for the 4-month Sales Implementation Program.
+  4. Ask: "Can I share a 45-min class video with you? If it makes sense, I'll book a clarity call." — then book the clarity call.
+- **Start your own Leads Tracker today** — a Google Sheet you maintain with: lead name, phone, email, what they said, next step. This becomes Day 13's deliverable, but it starts now.
 
-## What the page shows
+### Day 8 — relabel right-hand upload + add instructions
 
-Single sortable/filterable table, one row per trainee:
+Currently Day 8 has two uploads side-by-side: "10-sec script (audio)" and "Call recording". Change so it's clear the **right-hand upload = real calls to actual leads**:
 
-- Name + email (clickable → existing `/admin/trainee/$id` detail)
-- Status (approved/pending/rejected) + Receives leads flag
-- Current day (highest unlocked day)
-- Days completed: `X / 15` with a thin progress bar
-- 15-day grid: 15 small cells, color-coded
-  - green = completed
-  - amber = in progress (started, not completed)
-  - gray = locked/pending
-  - tooltip shows day title + completed-at timestamp
-- Quizzes: taken count · avg score
-- Leads: assigned · sent · pending · failed
-- On-time call rate (drops with `delta_seconds <= 240` / total called)
-- PAD reports filed: `X / 15`
-- Self-review submitted: yes/no
-- Last activity timestamp (max of progress.completed_at, quiz, drop, upload, pad)
+- Add a short instruction block above the two uploads explaining: left = your practice 10-sec opener; right = **recording of an actual call you made to a real lead today** (not practice).
+- Relabel the right upload from "Call recording" to **"Real call recording — actual lead"** with helper text "Upload one recording of a live call you made to a real lead. Practice takes don't count."
+- This needs a tiny edit to `src/routes/_authenticated.day.$day.tsx` to pass a `helperText` prop, OR (simpler) bake the explanation into the Day 8 markdown above the uploads. **Preferred:** bake into markdown — no component changes.
 
-Filters above the table:
-- Search by name/email
-- Status (all / approved / pending / rejected)
-- Receives-leads toggle
-- Sort by: current day, days completed, last activity, on-time %
+### Day 10 — NYC selection guidance (14 prospects → pick 5)
 
-Summary KPI strip at top: total trainees, active recipients, total leads sent today, avg days completed.
+Add to Day 10 description:
 
-## Backend
+- You see 14 prospects below. **Pick any 5** you want to work on.
+- For each of the 5: open the prospect → AI generates discovery questions → **use the custom GPT (Genie)** to research and draft the answers → paste the answers back into the discovery form → submit for AI grading.
+- The goal: end the day with 5 prospects where you know exactly which questions to ask to sell them the SIP program.
 
-New server function `adminListTraineesProgress` in `src/lib/sap.functions.ts`:
+(The existing NYC video callout already covers "how to use the custom GPTs" — no component change needed; this is just clearer copy in the description.)
 
-- `requireSupabaseAuth` + admin role check (mirror existing `adminListTrainees`)
-- Single round-trip per table using `supabaseAdmin`:
-  - `profiles` (all trainees)
-  - `days` (for day titles)
-  - `day_progress` (all rows)
-  - `quiz_attempts` (id, user_id, ai_score)
-  - `lead_assignments` (assigned_user_id, status, scheduled_send_at, sent_at)
-  - `lead_drops` (user_id, delta_seconds, outcome)
-  - `pad_reports` (user_id, day_id)
-  - `self_reviews` (user_id)
-  - `uploads` (user_id, created_at) — for last activity
-- Aggregate in memory, return one DTO per trainee:
-  ```ts
-  {
-    id, full_name, email, phone, status, receives_leads,
-    currentDay, completedDays,
-    dayGrid: Array<{ day: number, title: string, status: "done"|"in_progress"|"pending", completed_at: string|null }>,
-    quizzes: { count, avgScore },
-    leads: { assigned, sent, pending, failed, onTimePct },
-    pads: { filed, total: 15 },
-    selfReviewSubmitted: boolean,
-    lastActivityAt: string|null,
-  }
-  ```
+### Day 13 — Leads Tracker Google Sheet deliverable
 
-## Frontend details
+Day 13 in the DB is "Objection Handling — Lead Generation Services" (quiz). Add to its description a clearly-marked section:
 
-- Use existing `Card`, `Select`, `Input` components — no new UI deps.
-- Cells in the 15-day grid: 18×18 px rounded squares, `title` attr for tooltip.
-- Table virtualizes only if needed (initial: plain table, fine for ~50 rows).
-- Reuses `useServerFn` + `useQuery` pattern from `LeadAssignmentsTable.tsx`.
+- **Deliverable due today: your Leads Tracker Google Sheet.**
+- You should have been maintaining this since Day 2.
+- Required columns: **Lead Name · Phone · Email · Date Called · What the lead said · Next step / status**.
+- Share the sheet link in the Sales WhatsApp group + paste it into your PAD report.
 
-## Files
+(No new upload slot needed — they share the sheet link via WhatsApp + PAD, matching how the rest of the program tracks soft deliverables.)
 
-- New: `src/routes/_authenticated.admin.progress.tsx`
-- Edit: `src/routes/_authenticated.admin.tsx` (add Progress nav link)
-- Edit: `src/lib/sap.functions.ts` (add `adminListTraineesProgress`)
+## Technical details
 
-No DB migrations, no schema changes.
+- All four edits run as a single `supabase--migration` doing `UPDATE public.days SET description = ... WHERE day_number IN (2, 8, 10, 13);` — concatenating new markdown sections onto existing `description` (or replacing where appropriate).
+- The Day 2 callout uses plain markdown inside `description` — it renders through the existing `ReactMarkdown` block in `_authenticated.day.$day.tsx`. The "highlighted callout" feel is achieved with a `> ` blockquote + bold headers (the existing prose styles already render this distinctly). No new React component is added.
+- No changes to: routes, RLS, types, server functions, or quiz logic.
+- After migration: refresh Day 2/8/10/13 in the preview to verify rendering.
+
+## Out of scope
+
+- No new upload slot for the Leads Tracker Google Sheet (user asked them to maintain it themselves).
+- No changes to NYC component, quiz components, or admin views.
+- No changes to days 1, 3–7, 9, 11, 12, 14–17.
