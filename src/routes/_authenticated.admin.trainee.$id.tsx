@@ -118,15 +118,19 @@ function DayRow({
 }) {
   const [open, setOpen] = useState(false);
   const day = progress.day ?? {};
+  const dayNum = day.day_number ?? 0;
+  const padRequired = dayNum >= 2; // Leads start dropping after Day 1 → PAD reflection required daily
   const requiresDeliverable =
     !!day.quiz_kind ||
     !!day.requires_nyc ||
     !!day.requires_upload ||
     !!day.requires_presentation ||
-    !!day.requires_self_review;
+    !!day.requires_self_review ||
+    padRequired;
   const hasEvidence = quizzes.length > 0 || uploads.length > 0 || !!pad;
   const completed = progress.status === "completed";
-  const flagged = completed && requiresDeliverable && !hasEvidence;
+  const padMissing = padRequired && !pad;
+  const flagged = completed && requiresDeliverable && (!hasEvidence || padMissing);
 
   return (
     <Card className={`p-3 text-sm ${flagged ? "border-destructive/50 bg-destructive/5" : ""}`}>
@@ -155,7 +159,7 @@ function DayRow({
 
       {flagged && (
         <p className="mt-2 text-xs text-destructive">
-          ⚠️ Marked completed with no deliverable (no upload, no quiz, no PAD). Likely just clicked the button.
+          ⚠️ Marked completed but missing deliverable{padMissing ? " — no PAD report filed (required from Day 2 onwards once leads start dropping)" : " (no upload, no quiz, no PAD)"}.
         </p>
       )}
 
