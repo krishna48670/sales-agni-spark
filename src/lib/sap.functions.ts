@@ -1072,3 +1072,127 @@ export const adminLeaderboard = createServerFn({ method: "GET" })
     rows.sort((a, b) => b.within - a.within || b.called - a.called);
     return { rows };
   });
+
+export const adminListTraineesProgress = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.userId);
+
+    const [
+      { data: profiles },
+      { data: days },
+      { data: progress },
+      { data: quizzes },
+      { data: assignments },
+      { data: drops },
+      { data: pads },
+      { data: reviews },
+      { data: uploads },
+    ] = await Promise.all([
+      supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabaseAdmin.from("days").select("day_number, title").order("day_number"),
+      supabaseAdmin.from("day_progress").select("user_id, day_id, status, started_at, completed_at"),
+      supabaseAdmin.from("quiz_attempts").select("user_id, ai_score"),
+      supabaseAdmin.from("lead_assignments").select("assigned_user_id, status, sent_at"),
+      supabaseAdmin.from("lead_drops").select("user_id, delta_seconds, called_at"),
+      supabaseAdmin.from("pad_reports").select("user_id, report_date"),
+      supabaseAdmin.from("self_reviews").select("user_id, submitted_at"),
+      supabaseAdmin.from("uploads").select("user_id, created_at"),
+    ]);
+
+    // Map day_id -> day_number/title (day_progress.day_id references days.id; fetch the join map)
+    const { data: dayRows } = await supabaseAdmin.from("days").select("id, day_number, title");
+    const dayById = new Map((dayRows ?? []).map((d) => [d.id, d]));
+    const allDays = (days ?? []).slice().sort((a, b) => a.day_number - b.day_number);
+    const totalDays = allDays.length || 15;
+
+    const trainees = (profiles ?? []).map((p) => {
+      const userProgress = (progress ?? []).filter((x) => x.user_id === p.id);
+      const dayMap = new Map<number, { status: string; completed_at: string | null; started_at: string | null }>();
+      for (const pr of userProgress) {
+        const d = dayById.get(pr.day_id);
+        if (!d) continue;
+        dayMap.set(d.day_number, { status: pr.status, completed_at: pr.completed_at, started_at: pr.started_at });
+      }
+
+      const dayGrid = allDays.map((d) => {
+        const entry = dayMap.get(d.day_number);
+        let status: "done" | "in_progress" | "pending" = "pending";
+        if (entry?.status === "completed") status = "done";
+        else if (entry && (entry.started_at || entry.status === "in_progress")) status = "in_progress";
+        return { day: d.day_number, title: d.title, status, completed_at: entry?.completed_at ?? null };
+      });
+
+      const completedDays = dayGrid.filter((g) => g.status === "done").length;
+      // current day = first non-done, capped at totalDays
+      const firstPending = dayGrid.find((g) => g.status !== "done");
+      const currentDay = firstPending ? firstPending.day : totalDays;
+
+      const userQuizzes = (quizzes ?? []).filter((q) => q.user_id === p.id);
+      const quizCount = userQuizzes.length;
+      const quizAvg = quizCount
+        ? Math.round(userQuizzes.reduce((s, q) => s + (q.ai_score ?? 0), 0) / quizCount)
+        : 0;
+
+      const userAssigns = (assignments ?? []).filter((a) => a.assigned_user_id === p.id);
+      const leads = {
+        assigned: userAssigns.length,
+        sent: userAssigns.filter((a) => a.status === "sent").length,
+        pending: userAssigns.filter((a) => a.status !== "sent" && a.status !== "failed").length,
+        failed: userAssigns.filter((a) => a.status === "failed").length,
+      };
+
+      const userDrops = (drops ?? []).filter((d) => d.user_id === p.id);
+      const called = userDrops.filter((d) => d.called_at).length;
+      const onTime = userDrops.filter((d) => (d.delta_seconds ?? 9999) <= 240).length;
+      const onTimePct = called ? Math.round((onTime / called) * 100) : 0;
+
+      const userPads = (pads ?? []).filter((x) => x.user_id === p.id);
+      const review = (reviews ?? []).find((r) => r.user_id === p.id);
+
+      const userUploads = (uploads ?? []).filter((u) => u.user_id === p.id);
+
+      const stamps: number[] = [];
+      for (const pr of userProgress) if (pr.completed_at) stamps.push(new Date(pr.completed_at).getTime());
+      for (const a of userAssigns) if (a.sent_at) stamps.push(new Date(a.sent_at).getTime());
+      for (const d of userDrops) if (d.called_at) stamps.push(new Date(d.called_at).getTime());
+      for (const u of userUploads) if (u.created_at) stamps.push(new Date(u.created_at).getTime());
+      const lastActivityAt = stamps.length ? new Date(Math.max(...stamps)).toISOString() : null;
+
+      return {
+        id: p.id,
+        full_name: p.full_name,
+        email: p.email,
+        phone: p.phone,
+        status: p.status,
+        receives_leads: p.receives_leads,
+        currentDay,
+        completedDays,
+        totalDays,
+        dayGrid,
+        quizzes: { count: quizCount, avgScore: quizAvg },
+        leads: { ...leads, onTimePct, called },
+        pads: { filed: userPads.length, total: totalDays },
+        selfReviewSubmitted: !!review?.submitted_at,
+        lastActivityAt,
+      };
+    });
+
+    // Today's sent leads (IST date)
+    const todayIST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const sentToday = (assignments ?? []).filter(
+      (a) => a.status === "sent" && a.sent_at && new Date(a.sent_at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === todayIST,
+    ).length;
+
+    const kpis = {
+      totalTrainees: trainees.length,
+      activeRecipients: trainees.filter((t) => t.status === "approved" && t.receives_leads).length,
+      sentToday,
+      avgCompletedDays: trainees.length
+        ? Math.round((trainees.reduce((s, t) => s + t.completedDays, 0) / trainees.length) * 10) / 10
+        : 0,
+      totalDays,
+    };
+
+    return { trainees, kpis };
+  });

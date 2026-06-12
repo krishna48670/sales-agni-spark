@@ -1,77 +1,81 @@
-## Goal
+# Admin: All Trainees Progress Overview
 
-Make lead distribution sane (business hours only, ramping volume per trainee), give every trainee a personal **LRMS** page to track outcomes, and notify them when leads are assigned.
+Add a single page that shows every trainee's full training activity at a glance, plus a Day 1–15 status grid per trainee.
 
----
+## New route
 
-## 1. Lead scheduling — IST business hours, Mon–Sat
+`src/routes/_authenticated.admin.progress.tsx` → `/admin/progress`
 
-Replace the current "random within next 24h" logic in `importLeads` (`src/lib/leads.functions.ts`) with a slot picker:
+Add a "Progress" tab to the admin nav in `src/routes/_authenticated.admin.tsx` (next to Trainees / Leads pool / Leaderboard).
 
-- Allowed window: **11:00–18:00 IST, Monday–Saturday** (skip Sundays).
-- Per-trainee volume cap per day:
-  - Trainee currently on **Day 2–7**: **5–10 leads/day** (random in range)
-  - Trainee on **Day 8+**: **20 leads/day**
-  - Trainee on Day 1 or no progress yet: **0** (skipped — they're still in onboarding)
-- Algorithm per trainee: walk forward day-by-day starting today (IST), determine that day's cap, fill remaining slots with random times inside 11–18 IST; once full, move to next eligible day.
-- Trainee's "current day" comes from the latest completed `day_progress` row (+1) capped at 15.
+## What the page shows
 
-Round-robin still picks recipients in order; the slot picker just computes `scheduled_send_at` per assignment.
+Single sortable/filterable table, one row per trainee:
 
-## 2. LRMS (Lead Relationship Management System)
+- Name + email (clickable → existing `/admin/trainee/$id` detail)
+- Status (approved/pending/rejected) + Receives leads flag
+- Current day (highest unlocked day)
+- Days completed: `X / 15` with a thin progress bar
+- 15-day grid: 15 small cells, color-coded
+  - green = completed
+  - amber = in progress (started, not completed)
+  - gray = locked/pending
+  - tooltip shows day title + completed-at timestamp
+- Quizzes: taken count · avg score
+- Leads: assigned · sent · pending · failed
+- On-time call rate (drops with `delta_seconds <= 240` / total called)
+- PAD reports filed: `X / 15`
+- Self-review submitted: yes/no
+- Last activity timestamp (max of progress.completed_at, quiz, drop, upload, pad)
 
-### Schema — new migration
+Filters above the table:
+- Search by name/email
+- Status (all / approved / pending / rejected)
+- Receives-leads toggle
+- Sort by: current day, days completed, last activity, on-time %
 
-Add columns to `lead_assignments` so trainees can log outcomes inline (avoids a second table):
-- `call_connected boolean null` (Yes/No, null = not yet contacted)
-- `outcome_notes text null`
-- `outcome_updated_at timestamptz null`
+Summary KPI strip at top: total trainees, active recipients, total leads sent today, avg days completed.
 
-RLS: trainee can `SELECT` + `UPDATE` only their own assignments (for these fields). Admin can read all.
+## Backend
 
-### Trainee page — `/lrms`
+New server function `adminListTraineesProgress` in `src/lib/sap.functions.ts`:
 
-New route `src/routes/_authenticated.lrms.tsx`. Shows the signed-in trainee's assignments, newest scheduled first:
+- `requireSupabaseAuth` + admin role check (mirror existing `adminListTrainees`)
+- Single round-trip per table using `supabaseAdmin`:
+  - `profiles` (all trainees)
+  - `days` (for day titles)
+  - `day_progress` (all rows)
+  - `quiz_attempts` (id, user_id, ai_score)
+  - `lead_assignments` (assigned_user_id, status, scheduled_send_at, sent_at)
+  - `lead_drops` (user_id, delta_seconds, outcome)
+  - `pad_reports` (user_id, day_id)
+  - `self_reviews` (user_id)
+  - `uploads` (user_id, created_at) — for last activity
+- Aggregate in memory, return one DTO per trainee:
+  ```ts
+  {
+    id, full_name, email, phone, status, receives_leads,
+    currentDay, completedDays,
+    dayGrid: Array<{ day: number, title: string, status: "done"|"in_progress"|"pending", completed_at: string|null }>,
+    quizzes: { count, avgScore },
+    leads: { assigned, sent, pending, failed, onTimePct },
+    pads: { filed, total: 15 },
+    selfReviewSubmitted: boolean,
+    lastActivityAt: string|null,
+  }
+  ```
 
-| Day & Time (scheduled) | Name | Email | Phone | Call connected? | Notes |
+## Frontend details
 
-- Call connected = Yes/No toggle (saves immediately)
-- Notes = inline textarea, debounced save
-- Top of page: short instructions card ("Call within 24h of the scheduled time. Mark Yes/No after each call. Use notes for outcome — interested, callback, junk, etc.")
+- Use existing `Card`, `Select`, `Input` components — no new UI deps.
+- Cells in the 15-day grid: 18×18 px rounded squares, `title` attr for tooltip.
+- Table virtualizes only if needed (initial: plain table, fine for ~50 rows).
+- Reuses `useServerFn` + `useQuery` pattern from `LeadAssignmentsTable.tsx`.
 
-### Admin page — `/admin/lrms`
+## Files
 
-New route `src/routes/_authenticated.admin.lrms.tsx`. A trainee dropdown (defaults to "All"); same table as trainee view but read-only and with a "Trainee" column when "All" is selected. Reuses `listAssignments` plus a new server fn `adminListLrms({ traineeId? })`.
+- New: `src/routes/_authenticated.admin.progress.tsx`
+- Edit: `src/routes/_authenticated.admin.tsx` (add Progress nav link)
+- Edit: `src/lib/sap.functions.ts` (add `adminListTraineesProgress`)
 
-### Server functions (in `src/lib/leads.functions.ts`)
-
-- `listMyLeads()` — `requireSupabaseAuth`, returns assignments where `assigned_user_id = userId`, joined with `leads_pool`.
-- `updateLeadOutcome({ assignmentId, callConnected, notes })` — `requireSupabaseAuth`, scoped to the user's own assignment.
-- `adminListLrms({ traineeId? })` — admin-only listing.
-
-## 3. Link from Day 2 page
-
-In `src/routes/_authenticated.day.$day.tsx`, when `day_number === 2`, add a card/button: **"Open LRMS → track your leads"** linking to `/lrms` with one-line context.
-
-## 4. Email notification on lead assignment
-
-Currently leads only email at `scheduled_send_at` via the cron route. Add a **pool-notification email** sent immediately on import (one summary email per trainee per import batch): "You have N new leads in your LRMS pool. They will be released between 11 AM–6 PM IST over the coming days. Open LRMS →".
-
-Implemented inside `importLeads` after assignments are inserted — group by trainee, send one Gmail using existing `sendGmail` helper. Failures here are logged but don't fail the import.
-
-Individual per-lead emails at `scheduled_send_at` continue exactly as today.
-
----
-
-## What does NOT change
-
-- Day-unlock logic, quiz, NYC, uploads — untouched.
-- The active-trainees / demo-accounts split — untouched.
-- CSV / Google Sheet upload UI — untouched.
-- Existing `dispatch-lead-emails` cron route — untouched.
-
-## Open questions
-
-1. **Day-2 trainee just starting** — should they get the full 5–10 immediately on import, or ramp up (e.g. 3 on day 1 of receiving, then 5–10)? My plan = full 5–10 from the first eligible business day.
-2. **Sundays** — fully skipped, or allow if it's the only way to fit the cap? Plan = fully skipped.
-3. **Pool-notification email** — one-per-import-batch (my plan), or also a daily digest at 10:55 AM IST listing that day's drops? Daily digest needs a cron job; happy to add if you want.
+No DB migrations, no schema changes.
