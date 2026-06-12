@@ -47,38 +47,71 @@ function dailyCapForDay(currentDay: number): number {
   return 0; // Day 1 / no progress → skipped
 }
 
-/** Generate `count` scheduled ISO timestamps for a trainee, respecting Mon–Sat 11–18 IST and the daily cap. */
-function generateSlotsForTrainee(count: number, currentDay: number): string[] {
-  const slots: string[] = [];
-  if (count <= 0) return slots;
+/** Persistent cursor so consecutive generate calls for the same trainee
+ *  continue from the last scheduled day instead of restarting at "today" and
+ *  stacking multiple daily caps onto the same calendar day. */
+type SlotCursor = { date: Date; remainingToday: number };
 
-  const now = istNow();
-  let cursor = new Date(now);
-  // Start tomorrow if today is Sunday or already past 18:00 IST.
-  if (istWeekday(cursor) === 0) cursor = nextIstBusinessDay(cursor);
+function freshCursor(): SlotCursor {
+  let d = istNow();
+  if (istWeekday(d) === 0) d = nextIstBusinessDay(d);
+  // If we're already past the working window, jump to the next business day.
+  const nowMinutes = d.getUTCHours() * 60 + d.getUTCMinutes();
+  if (nowMinutes >= WORK_END_HOUR * 60) d = nextIstBusinessDay(d);
+  return { date: d, remainingToday: -1 }; // -1 means "compute cap on first use today"
+}
+
+/** Generate `count` scheduled ISO timestamps for a trainee, respecting Mon–Sat
+ *  10–19 IST and the daily cap. Caps ramp from 5–10/day (Days 2–10) to 20/day
+ *  (Day 11+) as the calendar progresses past the trainee's current day. */
+function generateSlotsForTrainee(count: number, currentDay: number, cursor?: SlotCursor): { slots: string[]; cursor: SlotCursor } {
+  const slots: string[] = [];
+  if (count <= 0) return { slots, cursor: cursor ?? freshCursor() };
+  const cur: SlotCursor = cursor ?? freshCursor();
+  const startDay = Math.max(currentDay, 2);
+  // Track business-days elapsed from cursor start to project trainee's day number forward.
+  const today = istNow();
+  let businessDaysFromToday = Math.max(
+    0,
+    Math.round((cur.date.getTime() - today.getTime()) / 86_400_000),
+  );
 
   while (slots.length < count) {
-    const isToday = cursor.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+    const isToday = cur.date.toISOString().slice(0, 10) === today.toISOString().slice(0, 10);
     const minStart = WORK_START_HOUR * 60;
     const maxEnd = WORK_END_HOUR * 60;
-    const todayMin = isToday ? Math.max(minStart, now.getUTCHours() * 60 + now.getUTCMinutes() + 1) : minStart;
+    const todayMin = isToday ? Math.max(minStart, today.getUTCHours() * 60 + today.getUTCMinutes() + 1) : minStart;
     if (todayMin >= maxEnd) {
-      cursor = nextIstBusinessDay(cursor);
+      cur.date = nextIstBusinessDay(cur.date);
+      cur.remainingToday = -1;
+      businessDaysFromToday++;
       continue;
     }
-    const cap = dailyCapForDay(currentDay);
-    if (cap === 0) break;
-    const todaySlots = Math.min(cap, count - slots.length);
+    if (cur.remainingToday < 0) {
+      const projectedDay = startDay + businessDaysFromToday;
+      cur.remainingToday = dailyCapForDay(projectedDay);
+    }
+    if (cur.remainingToday === 0) {
+      cur.date = nextIstBusinessDay(cur.date);
+      cur.remainingToday = -1;
+      businessDaysFromToday++;
+      continue;
+    }
+    const todaySlots = Math.min(cur.remainingToday, count - slots.length);
     const picks: number[] = [];
     for (let i = 0; i < todaySlots; i++) {
-      const minutes = todayMin + Math.floor(Math.random() * (maxEnd - todayMin));
-      picks.push(minutes);
+      picks.push(todayMin + Math.floor(Math.random() * (maxEnd - todayMin)));
     }
     picks.sort((a, b) => a - b);
-    for (const m of picks) slots.push(istToUtcIso(cursor, m));
-    cursor = nextIstBusinessDay(cursor);
+    for (const m of picks) slots.push(istToUtcIso(cur.date, m));
+    cur.remainingToday -= todaySlots;
+    if (cur.remainingToday <= 0) {
+      cur.date = nextIstBusinessDay(cur.date);
+      cur.remainingToday = -1;
+      businessDaysFromToday++;
+    }
   }
-  return slots;
+  return { slots, cursor: cur };
 }
 
 async function trainingDayForUser(userId: string): Promise<number> {
@@ -208,13 +241,14 @@ export const importLeads = createServerFn({ method: "POST" })
       trainingDays.set(t.id, await trainingDayForUser(t.id));
     }
     const pendingByTrainee = new Map<string, string[]>(); // trainee.id -> queued slot ISOs
+    const cursorByTrainee = new Map<string, SlotCursor | undefined>();
     function nextSlotFor(traineeId: string): string {
       const q = pendingByTrainee.get(traineeId) ?? [];
       if (q.length === 0) {
         const day = trainingDays.get(traineeId) ?? 0;
-        // Generate a batch of slots (cap-respecting); refill 30 at a time.
-        const fresh = generateSlotsForTrainee(30, Math.max(day, 2));
-        q.push(...fresh);
+        const { slots, cursor: nextCursor } = generateSlotsForTrainee(30, Math.max(day, 2), cursorByTrainee.get(traineeId));
+        q.push(...slots);
+        cursorByTrainee.set(traineeId, nextCursor);
       }
       const slot = q.shift()!;
       pendingByTrainee.set(traineeId, q);
@@ -337,11 +371,16 @@ export const rebalanceFutureAssignments = createServerFn({ method: "POST" })
       return { ok: true, rebalanced: 0, trainees: eligibles.length };
     }
 
-    // Per-trainee slot generators (cap-aware).
+    // Per-trainee slot generators (cap-aware, persistent cursor).
     const queues = new Map<string, string[]>();
+    const cursors = new Map<string, SlotCursor | undefined>();
     function nextSlot(traineeId: string, day: number): string {
       const q = queues.get(traineeId) ?? [];
-      if (q.length === 0) q.push(...generateSlotsForTrainee(30, Math.max(day, 2)));
+      if (q.length === 0) {
+        const { slots, cursor: nextCur } = generateSlotsForTrainee(30, Math.max(day, 2), cursors.get(traineeId));
+        q.push(...slots);
+        cursors.set(traineeId, nextCur);
+      }
       const s = q.shift()!;
       queues.set(traineeId, q);
       return s;
