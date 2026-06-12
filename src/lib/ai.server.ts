@@ -146,30 +146,45 @@ Return ONLY valid JSON (no markdown, no commentary) with this exact shape:
   return { perAnswer, overallScore: parsed.overallScore, summary: parsed.summary };
 }
 
-export async function generateNycQuestions(prospect: {
-  company_name: string;
-  contact_name: string;
-  business: string;
-  customers: string;
+const NycQuestionGradeSchema = z.object({
+  perQuestion: z.array(
+    z.object({ id: z.string(), score: z.number(), feedback: z.string() }),
+  ),
+  overallScore: z.number(),
+  summary: z.string(),
+});
+
+export async function gradeNycQuestions(args: {
+  prospect: { company_name: string; contact_name: string; business: string; customers: string };
+  questions: { id: string; q: string }[];
 }) {
   const gateway = getGateway();
-  const prompt = `For a sales trainee at JMAC Sales who will sell the Sales Implementation Program to this prospect:
+  const prompt = `You are a sales coach at JMAC Sales evaluating discovery questions a trainee has prepared to ask a real prospect on a sales call.
 
-Company: ${prospect.company_name}
-Owner: ${prospect.contact_name}
-Business: ${prospect.business}
-Their customers: ${prospect.customers}
+PROSPECT
+Company: ${args.prospect.company_name}
+Owner: ${args.prospect.contact_name}
+Business: ${args.prospect.business}
+Their customers: ${args.prospect.customers}
 
-Generate 5 sharp discovery research questions the trainee should be able to answer about this prospect BEFORE calling them — to find their exact pain that the Sales Implementation Program can solve.
+The trainee will sell the 4-month Sales Implementation Program (SIP) to this prospect. A great salesperson asks great questions — questions that uncover the prospect's real pain, current sales process, conversion gaps, team gaps, and readiness to invest in fixing it.
 
-Return ONLY a valid JSON array (no markdown):
-[{"q":"question text"}, ...]`;
+Grade EACH question 0–100 on:
+- Specificity to THIS prospect's business & customers (generic questions lose points)
+- Discovery depth (uncovers pain, numbers, current process — not yes/no fluff)
+- Sales relevance (connects to what SIP can solve)
+- Open-ended phrasing (not leading or closed)
 
-  const { text } = await generateText({ model: gateway(DEFAULT_MODEL), prompt });
-  return parseJsonArray(text).map((it: { q?: string }, i: number) => ({
-    id: `q${i + 1}`,
-    q: typeof it.q === "string" ? it.q : String(it),
-  }));
+Score 0 for empty, nonsense, copy-pasted, or AI-template-looking questions.
+
+TRAINEE'S QUESTIONS:
+${args.questions.map((q) => `Q (${q.id}): ${q.q}`).join("\n")}
+
+Return ONLY valid JSON (no markdown):
+{"perQuestion":[{"id":"q1","score":75,"feedback":"one tight sentence"}, ...],"overallScore":78,"summary":"two-sentence overall coaching"}`;
+
+  const { text } = await generateText({ model: gateway(REASONING_MODEL), prompt });
+  return NycQuestionGradeSchema.parse(parseJson(text));
 }
 
 export async function transcribeAndScoreScript(args: { transcript: string; targetScript: string }) {
