@@ -117,9 +117,16 @@ function DayRow({
   pad: any;
 }) {
   const [open, setOpen] = useState(false);
+  const day = progress.day ?? {};
+  const requiresDeliverable =
+    !!day.quiz_kind ||
+    !!day.requires_nyc ||
+    !!day.requires_upload ||
+    !!day.requires_presentation ||
+    !!day.requires_self_review;
   const hasEvidence = quizzes.length > 0 || uploads.length > 0 || !!pad;
   const completed = progress.status === "completed";
-  const flagged = completed && !hasEvidence;
+  const flagged = completed && requiresDeliverable && !hasEvidence;
 
   return (
     <Card className={`p-3 text-sm ${flagged ? "border-destructive/50 bg-destructive/5" : ""}`}>
@@ -129,13 +136,19 @@ function DayRow({
       >
         <span className="flex items-center gap-2">
           {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-          <span className="font-medium">Day {progress.day?.day_number}</span>
-          <span className="text-muted-foreground">— {progress.day?.title}</span>
+          <span className="font-medium">Day {day.day_number}</span>
+          <span className="text-muted-foreground">— {day.title}</span>
         </span>
         <span className="flex items-center gap-3 text-xs">
-          <Badge label={`${uploads.length} upload${uploads.length === 1 ? "" : "s"}`} muted={uploads.length === 0} />
-          <Badge label={`${quizzes.length} quiz${quizzes.length === 1 ? "" : "zes"}`} muted={quizzes.length === 0} />
-          <Badge label={pad ? "PAD ✓" : "no PAD"} muted={!pad} />
+          {requiresDeliverable ? (
+            <>
+              <Badge label={`${uploads.length} upload${uploads.length === 1 ? "" : "s"}`} muted={uploads.length === 0} />
+              <Badge label={`${quizzes.length} quiz${quizzes.length === 1 ? "" : "zes"}`} muted={quizzes.length === 0} />
+              <Badge label={pad ? "PAD ✓" : "no PAD"} muted={!pad} />
+            </>
+          ) : (
+            <Badge label="no task" muted />
+          )}
           <span className={completed ? "text-gold" : "text-muted-foreground"}>{progress.status}</span>
         </span>
       </button>
@@ -174,7 +187,9 @@ function DayRow({
             </div>
           )}
           {!hasEvidence && (
-            <p className="text-xs text-muted-foreground">No evidence on file for this day.</p>
+            <p className="text-xs text-muted-foreground">
+              {requiresDeliverable ? "No evidence on file for this day." : "This day has no task or quiz — nothing to submit."}
+            </p>
           )}
         </div>
       )}
