@@ -1,9 +1,13 @@
 import { createFileRoute, useParams, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ChevronDown, ChevronRight, Download } from "lucide-react";
 
-import { adminGetTraineeDetail } from "@/lib/sap.functions";
+import { adminGetTraineeDetail, adminGetUploadUrl } from "@/lib/sap.functions";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/admin/trainee/$id")({
   component: TraineeDetail,
@@ -15,7 +19,7 @@ function TraineeDetail() {
   const { data } = useQuery({ queryKey: ["admin-trainee", id], queryFn: () => get({ data: { user_id: id } }) });
 
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  const { profile, progress, quizzes, drops, review, uploads, scorecard } = data as any;
+  const { profile, progress, quizzes, drops, review, uploads, pads, scorecard } = data as any;
 
   return (
     <div className="space-y-6">
@@ -28,42 +32,18 @@ function TraineeDetail() {
 
       {scorecard && <Scorecard sc={scorecard} />}
 
-
-      <Section title={`Day progress (${(progress ?? []).length})`}>
-        {(progress ?? []).map((p: any) => (
-          <Card key={p.id} className="flex justify-between p-3 text-sm">
-            <span>Day {p.day?.day_number} — {p.day?.title}</span>
-            <span className="text-muted-foreground">{p.status}</span>
-          </Card>
-        ))}
-      </Section>
-
-      <Section title={`Quiz attempts (${(quizzes ?? []).length})`}>
-        {(quizzes ?? []).map((q: any) => (
-          <Card key={q.id} className="p-3 text-sm">
-            <div className="flex justify-between">
-              <span className="font-medium">{q.kind.toUpperCase()}</span>
-              <span className={q.ai_score >= 60 ? "text-gold" : "text-destructive"}>{q.ai_score ?? "—"}/100</span>
-            </div>
-            {q.ai_summary && <p className="mt-1 text-xs text-muted-foreground">{q.ai_summary}</p>}
-          </Card>
-        ))}
-      </Section>
+      <DayProgressSection
+        progress={progress ?? []}
+        quizzes={quizzes ?? []}
+        uploads={uploads ?? []}
+        pads={pads ?? []}
+      />
 
       <Section title={`Lead drops (${(drops ?? []).length})`}>
         {(drops ?? []).slice(0, 30).map((d: any) => (
           <Card key={d.id} className="flex justify-between p-3 text-sm">
             <span>{(d.lead_snapshot as any).lead_name} — {d.outcome ?? "uncalled"}</span>
             <span className={`${(d.delta_seconds ?? 9999) <= 240 ? "text-gold" : "text-destructive"}`}>{d.delta_seconds ?? "—"}s</span>
-          </Card>
-        ))}
-      </Section>
-
-      <Section title={`Uploads (${(uploads ?? []).length})`}>
-        {(uploads ?? []).map((u: any) => (
-          <Card key={u.id} className="p-3 text-sm">
-            <div className="flex justify-between"><span>{u.kind}</span><span className="text-muted-foreground">{u.ai_score ?? "—"}</span></div>
-            <p className="text-xs text-muted-foreground">{u.file_path}</p>
           </Card>
         ))}
       </Section>
@@ -79,6 +59,170 @@ function TraineeDetail() {
             <p><strong>Next 30 days:</strong> {review.next_30_days_plan}</p>
           </Card>
         </Section>
+      )}
+    </div>
+  );
+}
+
+function DayProgressSection({
+  progress,
+  quizzes,
+  uploads,
+  pads,
+}: {
+  progress: any[];
+  quizzes: any[];
+  uploads: any[];
+  pads: any[];
+}) {
+  const sorted = [...progress].sort(
+    (a, b) => (a.day?.day_number ?? 0) - (b.day?.day_number ?? 0),
+  );
+  return (
+    <section>
+      <h3 className="display mb-2 text-lg">Day progress ({sorted.length})</h3>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Expand any day to see actual evidence — uploads, quiz attempts, and PAD reports — not just the "completed" click.
+      </p>
+      <div className="space-y-2">
+        {sorted.map((p) => (
+          <DayRow
+            key={p.id}
+            progress={p}
+            quizzes={quizzes.filter((q) => q.day_id === p.day_id)}
+            uploads={uploads.filter((u) => u.day_id === p.day_id)}
+            pad={padForDay(pads, p)}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function padForDay(pads: any[], p: any) {
+  if (!p.completed_at) return null;
+  const day = new Date(p.completed_at).toISOString().slice(0, 10);
+  return pads.find((pad) => pad.report_date === day) ?? null;
+}
+
+function DayRow({
+  progress,
+  quizzes,
+  uploads,
+  pad,
+}: {
+  progress: any;
+  quizzes: any[];
+  uploads: any[];
+  pad: any;
+}) {
+  const [open, setOpen] = useState(false);
+  const hasEvidence = quizzes.length > 0 || uploads.length > 0 || !!pad;
+  const completed = progress.status === "completed";
+  const flagged = completed && !hasEvidence;
+
+  return (
+    <Card className={`p-3 text-sm ${flagged ? "border-destructive/50 bg-destructive/5" : ""}`}>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
+        <span className="flex items-center gap-2">
+          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+          <span className="font-medium">Day {progress.day?.day_number}</span>
+          <span className="text-muted-foreground">— {progress.day?.title}</span>
+        </span>
+        <span className="flex items-center gap-3 text-xs">
+          <Badge label={`${uploads.length} upload${uploads.length === 1 ? "" : "s"}`} muted={uploads.length === 0} />
+          <Badge label={`${quizzes.length} quiz${quizzes.length === 1 ? "" : "zes"}`} muted={quizzes.length === 0} />
+          <Badge label={pad ? "PAD ✓" : "no PAD"} muted={!pad} />
+          <span className={completed ? "text-gold" : "text-muted-foreground"}>{progress.status}</span>
+        </span>
+      </button>
+
+      {flagged && (
+        <p className="mt-2 text-xs text-destructive">
+          ⚠️ Marked completed with no deliverable (no upload, no quiz, no PAD). Likely just clicked the button.
+        </p>
+      )}
+
+      {open && (
+        <div className="mt-3 space-y-3 border-t pt-3">
+          {uploads.length > 0 && (
+            <div>
+              <p className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">Uploads</p>
+              {uploads.map((u) => <UploadCard key={u.id} u={u} />)}
+            </div>
+          )}
+          {quizzes.length > 0 && (
+            <div>
+              <p className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">Quiz attempts</p>
+              {quizzes.map((q) => (
+                <div key={q.id} className="flex justify-between border-l-2 border-border pl-3 py-1">
+                  <span>{q.kind?.toUpperCase()} · {q.status}</span>
+                  <span className={(q.ai_score ?? 0) >= 70 ? "text-gold" : "text-destructive"}>
+                    {q.ai_score ?? "—"}/100
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {pad && (
+            <div>
+              <p className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">PAD report</p>
+              <p className="text-xs text-muted-foreground">Filed on {pad.report_date}</p>
+            </div>
+          )}
+          {!hasEvidence && (
+            <p className="text-xs text-muted-foreground">No evidence on file for this day.</p>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Badge({ label, muted }: { label: string; muted?: boolean }) {
+  return (
+    <span className={`rounded px-2 py-0.5 ${muted ? "bg-muted text-muted-foreground" : "bg-primary/15 text-primary"}`}>
+      {label}
+    </span>
+  );
+}
+
+function UploadCard({ u }: { u: any }) {
+  const sign = useServerFn(adminGetUploadUrl);
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const { url } = await sign({ data: { file_path: u.file_path } });
+      window.open(url, "_blank");
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-2 rounded border border-border/60 p-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium">{u.kind}</span>
+        <div className="flex items-center gap-2">
+          <span className={(u.ai_score ?? 0) >= 70 ? "text-gold" : "text-muted-foreground"}>
+            {u.ai_score != null ? `${u.ai_score}/100` : "ungraded"}
+          </span>
+          <Button size="sm" variant="outline" onClick={download} disabled={busy}>
+            <Download className="mr-1 size-3" /> View
+          </Button>
+        </div>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground break-all">{u.file_path}</p>
+      {u.notes && <p className="mt-1 text-xs">Notes: {u.notes}</p>}
+      {u.transcript && (
+        <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">
+          Transcript: {u.transcript}
+        </p>
       )}
     </div>
   );
@@ -182,4 +326,3 @@ function PillarBlock({ title, rows }: { title: string; rows: any[] }) {
     </div>
   );
 }
-
