@@ -371,11 +371,16 @@ export const rebalanceFutureAssignments = createServerFn({ method: "POST" })
       return { ok: true, rebalanced: 0, trainees: eligibles.length };
     }
 
-    // Per-trainee slot generators (cap-aware).
+    // Per-trainee slot generators (cap-aware, persistent cursor).
     const queues = new Map<string, string[]>();
+    const cursors = new Map<string, SlotCursor | undefined>();
     function nextSlot(traineeId: string, day: number): string {
       const q = queues.get(traineeId) ?? [];
-      if (q.length === 0) q.push(...generateSlotsForTrainee(30, Math.max(day, 2)));
+      if (q.length === 0) {
+        const { slots, cursor: nextCur } = generateSlotsForTrainee(30, Math.max(day, 2), cursors.get(traineeId));
+        q.push(...slots);
+        cursors.set(traineeId, nextCur);
+      }
       const s = q.shift()!;
       queues.set(traineeId, q);
       return s;
