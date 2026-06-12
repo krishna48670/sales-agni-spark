@@ -159,7 +159,7 @@ function DayRow({
 
       {flagged && (
         <p className="mt-2 text-xs text-destructive">
-          ⚠️ Marked completed with no deliverable (no upload, no quiz, no PAD). Likely just clicked the button.
+          ⚠️ Marked completed but missing deliverable{padMissing ? " — no PAD report filed (required from Day 2 onwards once leads start dropping)" : " (no upload, no quiz, no PAD)"}.
         </p>
       )}
 
