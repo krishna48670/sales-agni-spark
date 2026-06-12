@@ -4,9 +4,9 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
-  generateNycQuestions,
   generateQuiz,
   gradeQuiz,
+  gradeNycQuestions,
   gradeObjectionRubric,
   transcribeAndScoreScript,
 } from "./ai.server";
@@ -449,20 +449,12 @@ export const startNyc = createServerFn({ method: "POST" })
       .eq("user_id", userId)
       .eq("prospect_id", data.prospect_id)
       .maybeSingle();
-    if (existing && (existing.questions as unknown[]).length) return { response: existing };
+    if (existing) return { response: existing };
 
-    const { data: prospect } = await supabase
-      .from("prospect_profiles")
-      .select("*")
-      .eq("id", data.prospect_id)
-      .single();
-    if (!prospect) throw new Error("Prospect not found");
-
-    const questions = await generateNycQuestions(prospect);
     const { data: row, error } = await supabase
       .from("nyc_responses")
       .upsert(
-        { user_id: userId, prospect_id: data.prospect_id, questions, answers: [] },
+        { user_id: userId, prospect_id: data.prospect_id, questions: [], answers: [] },
         { onConflict: "user_id,prospect_id" },
       )
       .select()
@@ -476,7 +468,7 @@ export const submitNyc = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       response_id: z.string().uuid(),
-      answers: z.array(z.object({ id: z.string(), a: z.string() })),
+      questions: z.array(z.object({ q: z.string().min(3) })).min(5),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -491,22 +483,20 @@ export const submitNyc = createServerFn({ method: "POST" })
 
     const prospect = row.prospect as {
       company_name: string;
+      contact_name: string;
       business: string;
       customers: string;
     };
-    const grade = await gradeQuiz({
-      kind: "nyc",
-      questions: row.questions as { id: string; q: string }[],
-      answers: data.answers,
-      context: `Prospect: ${prospect.company_name}. Business: ${prospect.business}. Their customers: ${prospect.customers}. Grade depth of research and whether the trainee found a concrete need that the Sales Implementation Program can solve.`,
-    });
+    const questions = data.questions.map((x, i) => ({ id: `q${i + 1}`, q: x.q.trim() }));
+    const grade = await gradeNycQuestions({ prospect, questions });
 
     const { error: e2 } = await supabase
       .from("nyc_responses")
       .update({
-        answers: data.answers,
+        questions,
+        answers: [],
         ai_score: Math.round(grade.overallScore),
-        ai_feedback: grade.perAnswer,
+        ai_feedback: grade.perQuestion,
       })
       .eq("id", row.id);
     if (e2) throw new Error(e2.message);
