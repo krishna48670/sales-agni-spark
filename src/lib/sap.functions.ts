@@ -928,6 +928,19 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
     return { profile, progress, quizzes, drops, review, uploads, pads, scorecard };
   });
 
+export const adminGetUploadUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ file_path: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { data: signed, error } = await supabaseAdmin.storage
+      .from("sap-uploads")
+      .createSignedUrl(data.file_path, 60 * 10);
+    if (error || !signed) throw new Error(error?.message ?? "Could not sign URL");
+    return { url: signed.signedUrl };
+  });
+
+
 /* ---------- final scorecard ----------
    Two pillars, 50/50: ACTION TAKER (do they act?) + COACHABILITY (do they learn?). */
 type ScorecardInput = {
