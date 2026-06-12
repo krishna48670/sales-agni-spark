@@ -20,6 +20,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated.admin.index'
 import { Route as AuthenticatedDayDayRouteImport } from './routes/_authenticated.day.$day'
+import { Route as AuthenticatedAdminProgressRouteImport } from './routes/_authenticated.admin.progress'
 import { Route as AuthenticatedAdminLeadsRouteImport } from './routes/_authenticated.admin.leads'
 import { Route as AuthenticatedAdminLeaderboardRouteImport } from './routes/_authenticated.admin.leaderboard'
 import { Route as ApiPublicHooksDispatchLeadEmailsRouteImport } from './routes/api/public/hooks/dispatch-lead-emails'
@@ -79,6 +80,12 @@ const AuthenticatedDayDayRoute = AuthenticatedDayDayRouteImport.update({
   path: '/day/$day',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminProgressRoute =
+  AuthenticatedAdminProgressRouteImport.update({
+    id: '/progress',
+    path: '/progress',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminLeadsRoute = AuthenticatedAdminLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
+  '/admin/progress': typeof AuthenticatedAdminProgressRoute
   '/day/$day': typeof AuthenticatedDayDayRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
@@ -129,6 +137,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
+  '/admin/progress': typeof AuthenticatedAdminProgressRoute
   '/day/$day': typeof AuthenticatedDayDayRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
@@ -147,6 +156,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/_authenticated/admin/leads': typeof AuthenticatedAdminLeadsRoute
+  '/_authenticated/admin/progress': typeof AuthenticatedAdminProgressRoute
   '/_authenticated/day/$day': typeof AuthenticatedDayDayRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin/leaderboard'
     | '/admin/leads'
+    | '/admin/progress'
     | '/day/$day'
     | '/admin/'
     | '/admin/trainee/$id'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin/leaderboard'
     | '/admin/leads'
+    | '/admin/progress'
     | '/day/$day'
     | '/admin'
     | '/admin/trainee/$id'
@@ -197,6 +209,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/admin/leaderboard'
     | '/_authenticated/admin/leads'
+    | '/_authenticated/admin/progress'
     | '/_authenticated/day/$day'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/trainee/$id'
@@ -290,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDayDayRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/progress': {
+      id: '/_authenticated/admin/progress'
+      path: '/progress'
+      fullPath: '/admin/progress'
+      preLoaderRoute: typeof AuthenticatedAdminProgressRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/leads': {
       id: '/_authenticated/admin/leads'
       path: '/leads'
@@ -324,6 +344,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminLeaderboardRoute: typeof AuthenticatedAdminLeaderboardRoute
   AuthenticatedAdminLeadsRoute: typeof AuthenticatedAdminLeadsRoute
+  AuthenticatedAdminProgressRoute: typeof AuthenticatedAdminProgressRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminTraineeIdRoute: typeof AuthenticatedAdminTraineeIdRoute
 }
@@ -331,6 +352,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminLeaderboardRoute: AuthenticatedAdminLeaderboardRoute,
   AuthenticatedAdminLeadsRoute: AuthenticatedAdminLeadsRoute,
+  AuthenticatedAdminProgressRoute: AuthenticatedAdminProgressRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminTraineeIdRoute: AuthenticatedAdminTraineeIdRoute,
 }
@@ -369,3 +391,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
