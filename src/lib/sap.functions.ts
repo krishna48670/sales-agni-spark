@@ -145,20 +145,30 @@ export const completeDay = createServerFn({ method: "POST" })
     );
     if (error) throw new Error(error.message);
 
-    // If the just-completed day was Day 1, this trainee just became eligible for leads.
-    // Rebalance future unsent assignments so they start receiving from the shared pool.
+    // Rebalance future unsent assignments whenever this trainee is (or just became)
+    // eligible AND currently holds zero future assignments. This covers:
+    //  - Day 1 just completed (newly eligible)
+    //  - Later day completed but the Day-1 hook missed (e.g. receives_leads was
+    //    toggled on after Day 1, or the rebalance errored silently).
     try {
-      const { data: dayRow } = await supabaseAdmin
-        .from("days")
-        .select("day_number")
-        .eq("id", data.day_id)
+      const { count: futureMine } = await supabaseAdmin
+        .from("lead_assignments")
+        .select("id", { count: "exact", head: true })
+        .eq("assigned_user_id", userId)
+        .eq("status", "scheduled")
+        .is("sent_at", null)
+        .gt("scheduled_send_at", new Date().toISOString());
+      const { data: prof } = await supabaseAdmin
+        .from("profiles")
+        .select("receives_leads, status")
+        .eq("id", userId)
         .maybeSingle();
-      if (dayRow?.day_number === 1) {
+      if ((futureMine ?? 0) === 0 && prof?.receives_leads && prof?.status === "approved") {
         const { rebalanceFutureAssignments } = await import("./leads.functions");
         await rebalanceFutureAssignments();
       }
     } catch (err) {
-      console.error("auto-rebalance after Day 1 failed", err);
+      console.error("auto-rebalance after day complete failed", err);
     }
 
     return { ok: true };
