@@ -362,6 +362,7 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          lead_sheet_url: string | null
           phone: string | null
           receives_leads: boolean
           reporting_manager_id: string | null
@@ -375,6 +376,7 @@ export type Database = {
           email?: string
           full_name?: string
           id: string
+          lead_sheet_url?: string | null
           phone?: string | null
           receives_leads?: boolean
           reporting_manager_id?: string | null
@@ -388,6 +390,7 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          lead_sheet_url?: string | null
           phone?: string | null
           receives_leads?: boolean
           reporting_manager_id?: string | null
@@ -632,6 +635,7 @@ export type Database = {
         | "objection_sip"
         | "objection_lgs"
         | "objection_ppm"
+        | "focused"
       upload_kind:
         | "script_10sec"
         | "call_recording"
@@ -778,6 +782,7 @@ export const Constants = {
         "objection_sip",
         "objection_lgs",
         "objection_ppm",
+        "focused",
       ],
       upload_kind: [
         "script_10sec",

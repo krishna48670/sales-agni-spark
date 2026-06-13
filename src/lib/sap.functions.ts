@@ -129,11 +129,51 @@ export const getDay = createServerFn({ method: "POST" })
     return { day, progress: progress ?? null };
   });
 
+export const setLeadSheetUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      url: z
+        .string()
+        .trim()
+        .url()
+        .max(500)
+        .refine(
+          (u) => /^https:\/\/(docs\.google\.com\/spreadsheets|drive\.google\.com)\//i.test(u),
+          { message: "Must be a Google Sheets / Google Drive link (https://docs.google.com/spreadsheets/...)" },
+        ),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { error } = await supabase.from("profiles").update({ lead_sheet_url: data.url }).eq("id", userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 export const completeDay = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ day_id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+
+    // Day 2 cannot be completed without a Lead Sheet URL on file
+    const { data: dayRow } = await supabaseAdmin
+      .from("days")
+      .select("day_number")
+      .eq("id", data.day_id)
+      .maybeSingle();
+    if (dayRow?.day_number === 2) {
+      const { data: prof } = await supabaseAdmin
+        .from("profiles")
+        .select("lead_sheet_url")
+        .eq("id", userId)
+        .maybeSingle();
+      if (!prof?.lead_sheet_url) {
+        throw new Error("Submit your Lead Tracking Sheet URL above before marking Day 2 complete.");
+      }
+    }
+
     const { error } = await supabase.from("day_progress").upsert(
       {
         user_id: userId,
@@ -181,6 +221,7 @@ const QuizKind = z.enum([
   "lgs",
   "topic",
   "ppm",
+  "focused",
   "objection",
   "objection_sip",
   "objection_lgs",
@@ -199,6 +240,8 @@ function quizSize(kind: string) {
       return 10;
     case "ppm":
       return 15;
+    case "focused":
+      return 10;
     case "objection":
     case "objection_sip":
     case "objection_lgs":
@@ -311,7 +354,7 @@ export const startQuiz = createServerFn({ method: "POST" })
     const bankQs = buildBankQuestions(data.kind);
     const rubricQs = bankQs ? null : buildRubricQuestions(data.kind);
     const questions = bankQs ?? rubricQs ?? (await generateQuiz({
-      kind: data.kind,
+      kind: data.kind as Exclude<typeof data.kind, "focused">,
       numQuestions: quizSize(data.kind),
       context: quizContext(data.kind),
     }));

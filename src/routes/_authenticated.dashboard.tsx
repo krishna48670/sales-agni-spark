@@ -2,9 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
-import { Lock, CheckCircle2, Flame, ArrowRight } from "lucide-react";
+import { Lock, CheckCircle2, Flame, ArrowRight, AlertTriangle } from "lucide-react";
 
 import { listDaysWithProgress } from "@/lib/sap.functions";
+import { useMe } from "@/hooks/use-me";
 import { Card } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -15,6 +16,12 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const list = useServerFn(listDaysWithProgress);
   const { data, isLoading } = useQuery({ queryKey: ["days"], queryFn: () => list() });
+  const { data: me } = useMe();
+
+  const day2 = (data?.days ?? []).find((d: any) => d.day_number === 2);
+  const day2Done = day2?.computed_status === "completed";
+  const leadSheetUrl = (me?.profile as { lead_sheet_url?: string | null } | null)?.lead_sheet_url;
+  const missingLeadSheet = day2Done && !leadSheetUrl;
 
   const completed = (data?.days ?? []).filter((d: any) => d.computed_status === "completed").length;
 
@@ -34,6 +41,27 @@ function Dashboard() {
           <span className="text-muted-foreground">{completed}/15 complete</span>
         </div>
       </header>
+
+      {missingLeadSheet && (
+        <Card className="flex items-start gap-3 border-destructive/50 bg-destructive/5 p-4">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-destructive">New Day 2 task — action required</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              We've added a mandatory <strong>Lead Tracking Sheet</strong> (Google Sheet, viewer link)
+              to Day 2. You completed Day 2 earlier, but the sheet link is still missing. Submit it now
+              so admin can monitor your leads.
+            </p>
+            <Link
+              to="/day/$day"
+              params={{ day: "2" }}
+              className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-destructive hover:underline"
+            >
+              Open Day 2 and submit the link <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </Card>
+      )}
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading days…</p>}
 

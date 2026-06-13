@@ -20,12 +20,14 @@ import { QuizRunner } from "@/components/sap/QuizRunner";
 import { NycPanel } from "@/components/sap/NycPanel";
 import { UploadDropzone } from "@/components/sap/UploadDropzone";
 import { SelfReviewForm } from "@/components/sap/SelfReviewForm";
+import { LeadSheetForm } from "@/components/sap/LeadSheetForm";
 
 const QUIZ_LABELS: Record<string, string> = {
   kb: "Knowledge Base",
   sip: "Sales Implementation Program",
   lgs: "Lead Generation Services",
   ppm: "Profit Pro Max Script",
+  focused: "FOCUSED — Off-Call SOP",
   topic: "Topic",
   objection: "Objection Handling",
   objection_sip: "Objection Handling — Sales Implementation Program",
@@ -180,6 +182,13 @@ function DayPage() {
       })()}
 
 
+
+      {d.day_number === 2 && (
+        <section>
+          <h2 className="display mb-3 text-xl">Lead Tracking Sheet</h2>
+          <LeadSheetForm />
+        </section>
+      )}
 
       {d.quiz_kind && (
         <section>

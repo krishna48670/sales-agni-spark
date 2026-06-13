@@ -28,6 +28,21 @@ function TraineeDetail() {
         <h2 className="display text-2xl">{profile?.full_name}</h2>
         <p className="text-sm text-muted-foreground">{profile?.email} · {profile?.phone}</p>
         <p className="mt-2 text-xs">Status: {profile?.status}</p>
+        <p className="mt-2 text-xs">
+          Lead Sheet:{" "}
+          {profile?.lead_sheet_url ? (
+            <a
+              href={profile.lead_sheet_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              Open trainee's Google Sheet ↗
+            </a>
+          ) : (
+            <span className="text-destructive">not submitted</span>
+          )}
+        </p>
       </Card>
 
       {scorecard && <Scorecard sc={scorecard} />}
