@@ -42,6 +42,27 @@ function Dashboard() {
         </div>
       </header>
 
+      {missingLeadSheet && (
+        <Card className="flex items-start gap-3 border-destructive/50 bg-destructive/5 p-4">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-destructive">New Day 2 task — action required</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              We've added a mandatory <strong>Lead Tracking Sheet</strong> (Google Sheet, viewer link)
+              to Day 2. You completed Day 2 earlier, but the sheet link is still missing. Submit it now
+              so admin can monitor your leads.
+            </p>
+            <Link
+              to="/day/$day"
+              params={{ day: "2" }}
+              className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-destructive hover:underline"
+            >
+              Open Day 2 and submit the link <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </Card>
+      )}
+
       {isLoading && <p className="text-sm text-muted-foreground">Loading days…</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
