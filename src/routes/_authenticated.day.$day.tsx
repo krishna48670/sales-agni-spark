@@ -79,8 +79,8 @@ function DayPage() {
 
 
       {d.description && (
-        <Card className="p-5">
-          <div className="prose prose-invert max-w-none text-sm prose-a:text-primary prose-a:underline">
+        <Card className="p-6 md:p-10">
+          <div className="prose max-w-none">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
