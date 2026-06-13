@@ -922,7 +922,87 @@ export const PPM_BANK: BankItem[] = [
   }
 ];
 
-export const BANKS: Record<string, BankItem[]> = { kb: KB_BANK, sip: SIP_BANK, lgs: LGS_BANK, ppm: PPM_BANK };
+// FOCUSED — Off-Call SOP. Tests that each trainee can identify what each letter
+// of FOCUSED stands for AND which bucket a given off-call activity belongs in.
+export const FOCUSED_BANK: BankItem[] = [
+  {
+    id: "focused-1",
+    q: "In the off-call SOP \"FOCUSED\", what does the F stand for?",
+    options: { A: "Find new leads", B: "Follow Up", C: "Forecast revenue", D: "File reports" },
+    correct: "B",
+    explanation: "F = Follow Up — pending, hot, proposal-sent, payment-pending and no-response leads."
+  },
+  {
+    id: "focused-2",
+    q: "What does the O in FOCUSED stand for?",
+    options: { A: "Onboard new clients", B: "Outbound calling", C: "Organize LRMS / CRMS", D: "Optimize the script" },
+    correct: "C",
+    explanation: "O = Organize the LRMS / CRMS — call notes, next follow-up date, lead status, objection."
+  },
+  {
+    id: "focused-3",
+    q: "What does the C in FOCUSED stand for?",
+    options: { A: "Close the deal", B: "Cold call", C: "Coffee break", D: "Call Review" },
+    correct: "D",
+    explanation: "C = Call Review — review your own calls, find what worked, where the lead got stuck, repeated objections."
+  },
+  {
+    id: "focused-4",
+    q: "What does the U in FOCUSED stand for?",
+    options: { A: "Upsell the customer", B: "Understand the Next Lead", C: "Update your manager", D: "Use the CRM" },
+    correct: "B",
+    explanation: "U = Understand the Next Lead — study their business, customer type, pain, desire, buying reason BEFORE you dial."
+  },
+  {
+    id: "focused-5",
+    q: "What does the S in FOCUSED stand for?",
+    options: { A: "Send the invoice", B: "Schedule meetings", C: "Share Nurturing Content", D: "Sit silently and think" },
+    correct: "C",
+    explanation: "S = Share Nurturing Content — testimonials, case studies, product/service details, objection-handling videos, FAQs, proof of results."
+  },
+  {
+    id: "focused-6",
+    q: "What does the E in FOCUSED stand for?",
+    options: { A: "Email the lead", B: "Escalate to admin", C: "Educate Yourself", D: "Earn commission" },
+    correct: "C",
+    explanation: "E = Educate Yourself — product, company, market, competitors, common objections, practice scripts."
+  },
+  {
+    id: "focused-7",
+    q: "What does the D in FOCUSED stand for?",
+    options: { A: "Drop the lead", B: "Discount the offer", C: "Discuss with peers", D: "Develop Belief" },
+    correct: "D",
+    explanation: "D = Develop Belief — in the offer, in the company, and in your own selling ability."
+  },
+  {
+    id: "focused-8",
+    q: "You finished a call and your next lead is 15 minutes away. You decide to scroll Instagram \"just for a few minutes\". According to FOCUSED, what's the rule?",
+    options: {
+      A: "It's fine — sales reps need mental breaks every call.",
+      B: "Idle = leaking money. Run FOCUSED: review the call, study the next lead, or send nurturing content.",
+      C: "Always make another call back-to-back, regardless of preparation.",
+      D: "Wait for the manager to assign you a task."
+    },
+    correct: "B",
+    explanation: "FOCUSED is the off-call rhythm. Every minute not on a call should be spent on F/O/C/U/S/E/D activities."
+  },
+  {
+    id: "focused-9",
+    q: "Studying a prospect's business, customer type and likely buying reason BEFORE dialling them belongs to which letter of FOCUSED?",
+    options: { A: "F — Follow Up", B: "O — Organize", C: "U — Understand the Next Lead", D: "E — Educate Yourself" },
+    correct: "C",
+    explanation: "Pre-call research is U — Understand the Next Lead."
+  },
+  {
+    id: "focused-10",
+    q: "Sending a relevant client case-study video to a prospect who said \"send me details\" maps to which letter of FOCUSED?",
+    options: { A: "S — Share Nurturing Content", B: "F — Follow Up", C: "D — Develop Belief", D: "C — Call Review" },
+    correct: "A",
+    explanation: "Case studies, testimonials, FAQs and proof = S — Share Nurturing Content."
+  }
+];
+
+export const BANKS: Record<string, BankItem[]> = { kb: KB_BANK, sip: SIP_BANK, lgs: LGS_BANK, ppm: PPM_BANK, focused: FOCUSED_BANK };
 
 // ============================================================================
 // OBJECTION HANDLING — RUBRIC BANKS
