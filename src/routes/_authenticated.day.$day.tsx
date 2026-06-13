@@ -183,6 +183,13 @@ function DayPage() {
 
 
 
+      {d.day_number === 2 && (
+        <section>
+          <h2 className="display mb-3 text-xl">Lead Tracking Sheet</h2>
+          <LeadSheetForm />
+        </section>
+      )}
+
       {d.quiz_kind && (
         <section>
           <h2 className="display mb-3 text-xl">Quiz · {quizKindLabel(d.quiz_kind)}</h2>
