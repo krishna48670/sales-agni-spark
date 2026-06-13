@@ -1,57 +1,59 @@
-## What changes
+## What I'm adding
 
-All edits are content-only on existing `days` rows + a small label tweak in `_authenticated.day.$day.tsx`. No schema changes.
+Two new requirements to the 15-day training:
 
-### Day 2 — add Calling Script + WhatsApp reporting + start tracker sheet
+1. **Lead Tracking Sheet (Google Sheet)** — trainees create a Google Sheet on their Drive, set sharing to "Anyone with the link → Viewer", and upload the URL into their dashboard. Admin can then open it from the trainee detail page.
+2. **FOCUSED — Off-Call SOP** — full content + a short quiz to confirm they internalised it.
 
-Add a **highlighted callout card** at the top of Day 2 (rendered like the existing "Watch first" card) containing:
+## Recommended day placement (with reasoning)
 
-- **Reporting rule:** From Day 2 onwards, every call you make must be reported in the **Sales WhatsApp group** — date, lead name, number, outcome.
-- **Basic calling script** (4 steps):
-  1. Ask the prospect's name to confirm you're speaking to the right person.
-  2. Introduce yourself (your name + Jitesh Manwani's team).
-  3. Open with the **customer-benefit line** for the 4-month Sales Implementation Program.
-  4. Ask: "Can I share a 45-min class video with you? If it makes sense, I'll book a clarity call." — then book the clarity call.
-- **Start your own Leads Tracker today** — a Google Sheet you maintain with: lead name, phone, email, what they said, next step. This becomes Day 13's deliverable, but it starts now.
+**Lead Sheet → Day 2** ("Knowledge Base Deep Dive")
+Leads start dropping from Day 2 onwards (your existing rule). The sheet must exist *before* the first lead lands, otherwise remarks go nowhere. Day 1 is orientation only, so Day 2 is the latest safe slot.
 
-### Day 8 — relabel right-hand upload + add instructions
+**FOCUSED Off-Call SOP → Day 8** ("First 10 Seconds — Script Practice")
+Day 8 is where calling practice begins. FOCUSED is what they do *between* calls, so introducing it the same day calling starts is the natural anchor. Then it gets reinforced on **Day 15 (Buffer Day — Catch-Up + Daily Discipline)** as a daily checklist they tick off.
 
-Currently Day 8 has two uploads side-by-side: "10-sec script (audio)" and "Call recording". Change so it's clear the **right-hand upload = real calls to actual leads**:
+Alternative if you prefer earlier: Day 2 (alongside the lead sheet) — but Day 2 is already heavy with KB study, and FOCUSED only becomes meaningful once they're actually on calls. Day 8 is stronger.
 
-- Add a short instruction block above the two uploads explaining: left = your practice 10-sec opener; right = **recording of an actual call you made to a real lead today** (not practice).
-- Relabel the right upload from "Call recording" to **"Real call recording — actual lead"** with helper text "Upload one recording of a live call you made to a real lead. Practice takes don't count."
-- This needs a tiny edit to `src/routes/_authenticated.day.$day.tsx` to pass a `helperText` prop, OR (simpler) bake the explanation into the Day 8 markdown above the uploads. **Preferred:** bake into markdown — no component changes.
+## What gets built
 
-### Day 10 — NYC selection guidance (14 prospects → pick 5)
+### 1. Day 2 — Lead Sheet requirement
 
-Add to Day 10 description:
+- Add SOP content to Day 2's `content_md`:
+  - Why a lead sheet (one row per lead: name, date, status, objection, next follow-up, remarks)
+  - Step-by-step: create Google Sheet → Share → "Anyone with the link" → role **Viewer** (screenshots / text walkthrough)
+  - Required columns template they should copy
+- New field on `profiles`: `lead_sheet_url` (text, nullable)
+- New Day 2 task: "Submit your Lead Sheet URL" — input box + Save button on the Day 2 page, validates it's a `docs.google.com/spreadsheets/...` URL and that link sharing is set (we can only validate the URL shape; the viewer-access SOP is on them).
+- `completeDay` for Day 2 blocks completion until `lead_sheet_url` is set.
+- Admin: show the lead sheet link on `src/routes/_authenticated.admin.trainee.$id.tsx` (clickable, opens in new tab) and as a column on the admin trainees list.
 
-- You see 14 prospects below. **Pick any 5** you want to work on.
-- For each of the 5: open the prospect → AI generates discovery questions → **use the custom GPT (Genie)** to research and draft the answers → paste the answers back into the discovery form → submit for AI grading.
-- The goal: end the day with 5 prospects where you know exactly which questions to ask to sell them the SIP program.
+### 2. Day 8 — FOCUSED Off-Call SOP
 
-(The existing NYC video callout already covers "how to use the custom GPTs" — no component change needed; this is just clearer copy in the description.)
+- Add full FOCUSED content (F-O-C-U-S-E-D with all sub-bullets you provided) to Day 8's `content_md`, above the 10-sec script section.
+- New quiz kind `focused` (8–10 questions on what each letter stands for + what activity belongs in which bucket).
+- Wire `quiz_kind = 'focused'` on Day 8 (Day 8 currently has no quiz, only an upload — both can coexist; QuizRunner already renders alongside uploads on other days).
+- Add the quiz bank entries in `src/lib/quiz-bank.ts`.
 
-### Day 13 — Leads Tracker Google Sheet deliverable
+### 3. Day 15 — FOCUSED daily checklist
 
-Day 13 in the DB is "Objection Handling — Lead Generation Services" (quiz). Add to its description a clearly-marked section:
-
-- **Deliverable due today: your Leads Tracker Google Sheet.**
-- You should have been maintaining this since Day 2.
-- Required columns: **Lead Name · Phone · Email · Date Called · What the lead said · Next step / status**.
-- Share the sheet link in the Sales WhatsApp group + paste it into your PAD report.
-
-(No new upload slot needed — they share the sheet link via WhatsApp + PAD, matching how the rest of the program tracks soft deliverables.)
+- Day 15 ("Buffer Day — Catch-Up + Daily Discipline") gets a "FOCUSED daily checklist" callout reminding them this is the off-call rhythm going forward. No new task — just reinforcement copy.
 
 ## Technical details
 
-- All four edits run as a single `supabase--migration` doing `UPDATE public.days SET description = ... WHERE day_number IN (2, 8, 10, 13);` — concatenating new markdown sections onto existing `description` (or replacing where appropriate).
-- The Day 2 callout uses plain markdown inside `description` — it renders through the existing `ReactMarkdown` block in `_authenticated.day.$day.tsx`. The "highlighted callout" feel is achieved with a `> ` blockquote + bold headers (the existing prose styles already render this distinctly). No new React component is added.
-- No changes to: routes, RLS, types, server functions, or quiz logic.
-- After migration: refresh Day 2/8/10/13 in the preview to verify rendering.
+- **Migration**: `ALTER TABLE profiles ADD COLUMN lead_sheet_url text;` (plus a CHECK trigger or app-level validation that it starts with `https://docs.google.com/spreadsheets/`).
+- **Server fn**: `setLeadSheetUrl({ url })` in `sap.functions.ts`, with `requireSupabaseAuth`, updates own profile only.
+- `**completeDay` guard**: when `day_number = 2`, refuse completion if `lead_sheet_url` is null.
+- **Day content**: updated via `supabase--insert` UPDATE on `days.content_md` for day 2, 8, 15 — no migration needed for content.
+- **Quiz bank**: extend `quiz-bank.ts` with `focused` set; extend `QUIZ_LABELS` map in `_authenticated.day.$day.tsx` with `focused: "FOCUSED — Off-Call SOP"`.
+- **Admin trainee detail**: render `profile.lead_sheet_url` as a link in the header card.
 
-## Out of scope
+## Open questions before I build
 
-- No new upload slot for the Leads Tracker Google Sheet (user asked them to maintain it themselves).
-- No changes to NYC component, quiz components, or admin views.
-- No changes to days 1, 3–7, 9, 11, 12, 14–17.
+1. Confirm placements: **Day 2 (lead sheet)** and **Day 8 (FOCUSED + quiz)**, with Day 15 reinforcement — OK
+2. For the lead sheet, do you want me to also provide a **template sheet** (a public Google Sheet URL with the columns pre-set) that trainees copy? Or just instruct them to build their own?give them template with sr no., lead name,ph no,email id, interest or not interested  & remarks 
+3. FOCUSED quiz: 10 questions, 70% pass like other quizzes — OK  
+  
+  
+Also Remember Remember one more thing that whenever trainee a sales training is going through the whole process and skipping something Sometimes it is skipped because I have added it later as an admin I have added it later in the software like for an example this thing the lead thing A few of them have already passed day two most of them and we are adding this in day two so it should pop up in their dashboard that you know this task is left so complete this
+  &nbsp;
