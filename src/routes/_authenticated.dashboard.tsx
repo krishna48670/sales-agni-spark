@@ -2,9 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
-import { Lock, CheckCircle2, Flame, ArrowRight } from "lucide-react";
+import { Lock, CheckCircle2, Flame, ArrowRight, AlertTriangle } from "lucide-react";
 
 import { listDaysWithProgress } from "@/lib/sap.functions";
+import { useMe } from "@/hooks/use-me";
 import { Card } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -15,6 +16,12 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const list = useServerFn(listDaysWithProgress);
   const { data, isLoading } = useQuery({ queryKey: ["days"], queryFn: () => list() });
+  const { data: me } = useMe();
+
+  const day2 = (data?.days ?? []).find((d: any) => d.day_number === 2);
+  const day2Done = day2?.computed_status === "completed";
+  const leadSheetUrl = (me?.profile as { lead_sheet_url?: string | null } | null)?.lead_sheet_url;
+  const missingLeadSheet = day2Done && !leadSheetUrl;
 
   const completed = (data?.days ?? []).filter((d: any) => d.computed_status === "completed").length;
 
