@@ -181,6 +181,7 @@ const QuizKind = z.enum([
   "lgs",
   "topic",
   "ppm",
+  "focused",
   "objection",
   "objection_sip",
   "objection_lgs",
@@ -199,6 +200,8 @@ function quizSize(kind: string) {
       return 10;
     case "ppm":
       return 15;
+    case "focused":
+      return 10;
     case "objection":
     case "objection_sip":
     case "objection_lgs":
