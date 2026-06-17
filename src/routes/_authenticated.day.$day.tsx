@@ -21,6 +21,13 @@ import { NycPanel } from "@/components/sap/NycPanel";
 import { UploadDropzone } from "@/components/sap/UploadDropzone";
 import { SelfReviewForm } from "@/components/sap/SelfReviewForm";
 import { LeadSheetForm } from "@/components/sap/LeadSheetForm";
+import { BehavioralAgreement } from "@/components/sap/BehavioralAgreement";
+
+const OFFICE_POLITICS_VIDEO_IDS = [
+  "1DJ9hcwxdYH4nkL-oM7QBa0LhpLsUvQsi",
+  "1Uxw6vB6H8kU5GGqDtIaJ9NjJmfHpU1Ti",
+];
+
 
 const QUIZ_LABELS: Record<string, string> = {
   kb: "Knowledge Base",
@@ -187,6 +194,37 @@ function DayPage() {
         <section>
           <h2 className="display mb-3 text-xl">Lead Tracking Sheet</h2>
           <LeadSheetForm />
+        </section>
+      )}
+
+      {d.day_number === 15 && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="display text-xl">Office Politics — Behavioral Conduct</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Watch both sessions below (≈30 min total), then sign the agreement.
+              This is mandatory — Day 15 will not complete without it.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {OFFICE_POLITICS_VIDEO_IDS.map((id, i) => (
+              <div key={id} className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  Session {i + 1}
+                </p>
+                <div className="relative w-full overflow-hidden rounded-lg bg-black" style={{ paddingTop: "56.25%" }}>
+                  <iframe
+                    src={`https://drive.google.com/file/d/${id}/preview`}
+                    title={`Office Politics — Session ${i + 1}`}
+                    allow="autoplay"
+                    allowFullScreen
+                    className="absolute inset-0 h-full w-full border-0"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+          <BehavioralAgreement />
         </section>
       )}
 

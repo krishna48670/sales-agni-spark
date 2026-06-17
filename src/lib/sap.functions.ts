@@ -151,13 +151,50 @@ export const setLeadSheetUrl = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const submitBehavioralAgreement = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      points: z.array(z.string().min(1).max(500)).min(10).max(20),
+      fullName: z.string().trim().min(2).max(120),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { error } = await supabase.from("behavioral_agreements").upsert(
+      {
+        user_id: userId,
+        day: 15,
+        points_agreed: data.points,
+        full_name: data.fullName,
+        signed_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,day" },
+    );
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const getMyBehavioralAgreement = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data } = await supabase
+      .from("behavioral_agreements")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("day", 15)
+      .maybeSingle();
+    return { agreement: data ?? null };
+  });
+
 export const completeDay = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ day_id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    // Day 2 cannot be completed without a Lead Sheet URL on file
+    // Day-specific completion gates
     const { data: dayRow } = await supabaseAdmin
       .from("days")
       .select("day_number")
@@ -173,6 +210,18 @@ export const completeDay = createServerFn({ method: "POST" })
         throw new Error("Submit your Lead Tracking Sheet URL above before marking Day 2 complete.");
       }
     }
+    if (dayRow?.day_number === 15) {
+      const { data: agreement } = await supabaseAdmin
+        .from("behavioral_agreements")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("day", 15)
+        .maybeSingle();
+      if (!agreement) {
+        throw new Error("Sign the Office Politics Behavioral Conduct agreement above before marking Day 15 complete.");
+      }
+    }
+
 
     const { error } = await supabase.from("day_progress").upsert(
       {
@@ -968,6 +1017,13 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
         .eq("user_id", data.user_id),
     ]);
 
+    const { data: behavioralAgreement } = await supabaseAdmin
+      .from("behavioral_agreements")
+      .select("*")
+      .eq("user_id", data.user_id)
+      .eq("day", 15)
+      .maybeSingle();
+
     const scorecard = computeScorecard({
       progress: progress ?? [],
       quizzes: quizzes ?? [],
@@ -978,8 +1034,9 @@ export const adminGetTraineeDetail = createServerFn({ method: "POST" })
       totalDaysInProgram: 15,
     });
 
-    return { profile, progress, quizzes, drops, review, uploads, pads, scorecard };
+    return { profile, progress, quizzes, drops, review, uploads, pads, scorecard, behavioralAgreement };
   });
+
 
 export const adminGetUploadUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

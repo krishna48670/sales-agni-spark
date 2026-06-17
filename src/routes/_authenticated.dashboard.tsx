@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
 import { Lock, CheckCircle2, Flame, ArrowRight, AlertTriangle } from "lucide-react";
 
-import { listDaysWithProgress } from "@/lib/sap.functions";
+import { listDaysWithProgress, getMyBehavioralAgreement } from "@/lib/sap.functions";
 import { useMe } from "@/hooks/use-me";
 import { Card } from "@/components/ui/card";
 
@@ -17,6 +17,11 @@ function Dashboard() {
   const list = useServerFn(listDaysWithProgress);
   const { data, isLoading } = useQuery({ queryKey: ["days"], queryFn: () => list() });
   const { data: me } = useMe();
+  const fetchAgreement = useServerFn(getMyBehavioralAgreement);
+  const { data: agreementData } = useQuery({
+    queryKey: ["behavioral-agreement"],
+    queryFn: () => fetchAgreement(),
+  });
 
   const day2 = (data?.days ?? []).find((d: any) => d.day_number === 2);
   const day2Done = day2?.computed_status === "completed";
@@ -24,6 +29,10 @@ function Dashboard() {
   const missingLeadSheet = day2Done && !leadSheetUrl;
 
   const completed = (data?.days ?? []).filter((d: any) => d.computed_status === "completed").length;
+  const reachedDay15 = (data?.days ?? []).some(
+    (d: any) => d.day_number === 15 && d.computed_status !== "locked",
+  );
+  const missingAgreement = reachedDay15 && !agreementData?.agreement;
 
   return (
     <div className="space-y-8">
@@ -58,6 +67,26 @@ function Dashboard() {
               className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-destructive hover:underline"
             >
               Open Day 2 and submit the link <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      {missingAgreement && (
+        <Card className="flex items-start gap-3 border-primary/50 bg-primary/5 p-4">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-primary">Day 15 — Office Politics agreement pending</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Watch both Office Politics videos on Day 15 and sign the Behavioral Conduct
+              agreement. Day 15 won't complete without it.
+            </p>
+            <Link
+              to="/day/$day"
+              params={{ day: "15" }}
+              className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            >
+              Open Day 15 and sign <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </Card>
