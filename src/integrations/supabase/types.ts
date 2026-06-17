@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      behavioral_agreements: {
+        Row: {
+          day: number
+          full_name: string
+          id: string
+          points_agreed: Json
+          signed_at: string
+          user_id: string
+        }
+        Insert: {
+          day?: number
+          full_name: string
+          id?: string
+          points_agreed: Json
+          signed_at?: string
+          user_id: string
+        }
+        Update: {
+          day?: number
+          full_name?: string
+          id?: string
+          points_agreed?: Json
+          signed_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       day_progress: {
         Row: {
           completed_at: string | null
