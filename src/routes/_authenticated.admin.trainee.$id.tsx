@@ -19,7 +19,7 @@ function TraineeDetail() {
   const { data } = useQuery({ queryKey: ["admin-trainee", id], queryFn: () => get({ data: { user_id: id } }) });
 
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  const { profile, progress, quizzes, drops, review, uploads, pads, scorecard } = data as any;
+  const { profile, progress, quizzes, drops, review, uploads, pads, scorecard, behavioralAgreement } = data as any;
 
   return (
     <div className="space-y-6">
@@ -41,6 +41,17 @@ function TraineeDetail() {
             </a>
           ) : (
             <span className="text-destructive">not submitted</span>
+          )}
+        </p>
+        <p className="mt-2 text-xs">
+          Office Politics Agreement:{" "}
+          {behavioralAgreement ? (
+            <span className="text-gold">
+              ✓ Signed by {behavioralAgreement.full_name} on{" "}
+              {new Date(behavioralAgreement.signed_at).toLocaleString()}
+            </span>
+          ) : (
+            <span className="text-destructive">❌ Not signed</span>
           )}
         </p>
       </Card>

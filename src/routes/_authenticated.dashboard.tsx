@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
 import { Lock, CheckCircle2, Flame, ArrowRight, AlertTriangle } from "lucide-react";
 
-import { listDaysWithProgress } from "@/lib/sap.functions";
+import { listDaysWithProgress, getMyBehavioralAgreement } from "@/lib/sap.functions";
 import { useMe } from "@/hooks/use-me";
 import { Card } from "@/components/ui/card";
 
@@ -17,6 +17,11 @@ function Dashboard() {
   const list = useServerFn(listDaysWithProgress);
   const { data, isLoading } = useQuery({ queryKey: ["days"], queryFn: () => list() });
   const { data: me } = useMe();
+  const fetchAgreement = useServerFn(getMyBehavioralAgreement);
+  const { data: agreementData } = useQuery({
+    queryKey: ["behavioral-agreement"],
+    queryFn: () => fetchAgreement(),
+  });
 
   const day2 = (data?.days ?? []).find((d: any) => d.day_number === 2);
   const day2Done = day2?.computed_status === "completed";
@@ -24,6 +29,10 @@ function Dashboard() {
   const missingLeadSheet = day2Done && !leadSheetUrl;
 
   const completed = (data?.days ?? []).filter((d: any) => d.computed_status === "completed").length;
+  const reachedDay15 = (data?.days ?? []).some(
+    (d: any) => d.day_number === 15 && d.computed_status !== "locked",
+  );
+  const missingAgreement = reachedDay15 && !agreementData?.agreement;
 
   return (
     <div className="space-y-8">
