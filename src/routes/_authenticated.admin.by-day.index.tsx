@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { adminListDaysSummary } from "@/lib/sap.functions";
 import { Card } from "@/components/ui/card";
 
-export const Route = createFileRoute("/_authenticated/admin/by-day")({
+export const Route = createFileRoute("/_authenticated/admin/by-day/")({
   component: ByDayLayout,
 });
 

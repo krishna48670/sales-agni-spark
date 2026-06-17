@@ -23,7 +23,7 @@ import { Route as AuthenticatedDayDayRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAdminProgressRouteImport } from './routes/_authenticated.admin.progress'
 import { Route as AuthenticatedAdminLeadsRouteImport } from './routes/_authenticated.admin.leads'
 import { Route as AuthenticatedAdminLeaderboardRouteImport } from './routes/_authenticated.admin.leaderboard'
-import { Route as AuthenticatedAdminByDayRouteImport } from './routes/_authenticated.admin.by-day'
+import { Route as AuthenticatedAdminByDayIndexRouteImport } from './routes/_authenticated.admin.by-day.index'
 import { Route as ApiPublicHooksDispatchLeadEmailsRouteImport } from './routes/api/public/hooks/dispatch-lead-emails'
 import { Route as AuthenticatedAdminTraineeIdRouteImport } from './routes/_authenticated.admin.trainee.$id'
 import { Route as AuthenticatedAdminByDayDayRouteImport } from './routes/_authenticated.admin.by-day.$day'
@@ -99,11 +99,12 @@ const AuthenticatedAdminLeaderboardRoute =
     path: '/leaderboard',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminByDayRoute = AuthenticatedAdminByDayRouteImport.update({
-  id: '/by-day',
-  path: '/by-day',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
+const AuthenticatedAdminByDayIndexRoute =
+  AuthenticatedAdminByDayIndexRouteImport.update({
+    id: '/by-day/',
+    path: '/by-day/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const ApiPublicHooksDispatchLeadEmailsRoute =
   ApiPublicHooksDispatchLeadEmailsRouteImport.update({
     id: '/api/public/hooks/dispatch-lead-emails',
@@ -118,9 +119,9 @@ const AuthenticatedAdminTraineeIdRoute =
   } as any)
 const AuthenticatedAdminByDayDayRoute =
   AuthenticatedAdminByDayDayRouteImport.update({
-    id: '/$day',
-    path: '/$day',
-    getParentRoute: () => AuthenticatedAdminByDayRoute,
+    id: '/by-day/$day',
+    path: '/by-day/$day',
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -132,7 +133,6 @@ export interface FileRoutesByFullPath {
   '/leads': typeof AuthenticatedLeadsRoute
   '/pad': typeof AuthenticatedPadRoute
   '/settings': typeof AuthenticatedSettingsRoute
-  '/admin/by-day': typeof AuthenticatedAdminByDayRouteWithChildren
   '/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
   '/admin/progress': typeof AuthenticatedAdminProgressRoute
@@ -141,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/admin/by-day/$day': typeof AuthenticatedAdminByDayDayRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
   '/api/public/hooks/dispatch-lead-emails': typeof ApiPublicHooksDispatchLeadEmailsRoute
+  '/admin/by-day/': typeof AuthenticatedAdminByDayIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -150,7 +151,6 @@ export interface FileRoutesByTo {
   '/leads': typeof AuthenticatedLeadsRoute
   '/pad': typeof AuthenticatedPadRoute
   '/settings': typeof AuthenticatedSettingsRoute
-  '/admin/by-day': typeof AuthenticatedAdminByDayRouteWithChildren
   '/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
   '/admin/progress': typeof AuthenticatedAdminProgressRoute
@@ -159,6 +159,7 @@ export interface FileRoutesByTo {
   '/admin/by-day/$day': typeof AuthenticatedAdminByDayDayRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
   '/api/public/hooks/dispatch-lead-emails': typeof ApiPublicHooksDispatchLeadEmailsRoute
+  '/admin/by-day': typeof AuthenticatedAdminByDayIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -171,7 +172,6 @@ export interface FileRoutesById {
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
   '/_authenticated/pad': typeof AuthenticatedPadRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
-  '/_authenticated/admin/by-day': typeof AuthenticatedAdminByDayRouteWithChildren
   '/_authenticated/admin/leaderboard': typeof AuthenticatedAdminLeaderboardRoute
   '/_authenticated/admin/leads': typeof AuthenticatedAdminLeadsRoute
   '/_authenticated/admin/progress': typeof AuthenticatedAdminProgressRoute
@@ -180,6 +180,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/by-day/$day': typeof AuthenticatedAdminByDayDayRoute
   '/_authenticated/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
   '/api/public/hooks/dispatch-lead-emails': typeof ApiPublicHooksDispatchLeadEmailsRoute
+  '/_authenticated/admin/by-day/': typeof AuthenticatedAdminByDayIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -192,7 +193,6 @@ export interface FileRouteTypes {
     | '/leads'
     | '/pad'
     | '/settings'
-    | '/admin/by-day'
     | '/admin/leaderboard'
     | '/admin/leads'
     | '/admin/progress'
@@ -201,6 +201,7 @@ export interface FileRouteTypes {
     | '/admin/by-day/$day'
     | '/admin/trainee/$id'
     | '/api/public/hooks/dispatch-lead-emails'
+    | '/admin/by-day/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -210,7 +211,6 @@ export interface FileRouteTypes {
     | '/leads'
     | '/pad'
     | '/settings'
-    | '/admin/by-day'
     | '/admin/leaderboard'
     | '/admin/leads'
     | '/admin/progress'
@@ -219,6 +219,7 @@ export interface FileRouteTypes {
     | '/admin/by-day/$day'
     | '/admin/trainee/$id'
     | '/api/public/hooks/dispatch-lead-emails'
+    | '/admin/by-day'
   id:
     | '__root__'
     | '/'
@@ -230,7 +231,6 @@ export interface FileRouteTypes {
     | '/_authenticated/leads'
     | '/_authenticated/pad'
     | '/_authenticated/settings'
-    | '/_authenticated/admin/by-day'
     | '/_authenticated/admin/leaderboard'
     | '/_authenticated/admin/leads'
     | '/_authenticated/admin/progress'
@@ -239,6 +239,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/by-day/$day'
     | '/_authenticated/admin/trainee/$id'
     | '/api/public/hooks/dispatch-lead-emails'
+    | '/_authenticated/admin/by-day/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -349,11 +350,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminLeaderboardRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/by-day': {
-      id: '/_authenticated/admin/by-day'
+    '/_authenticated/admin/by-day/': {
+      id: '/_authenticated/admin/by-day/'
       path: '/by-day'
-      fullPath: '/admin/by-day'
-      preLoaderRoute: typeof AuthenticatedAdminByDayRouteImport
+      fullPath: '/admin/by-day/'
+      preLoaderRoute: typeof AuthenticatedAdminByDayIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/api/public/hooks/dispatch-lead-emails': {
@@ -372,44 +373,32 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/admin/by-day/$day': {
       id: '/_authenticated/admin/by-day/$day'
-      path: '/$day'
+      path: '/by-day/$day'
       fullPath: '/admin/by-day/$day'
       preLoaderRoute: typeof AuthenticatedAdminByDayDayRouteImport
-      parentRoute: typeof AuthenticatedAdminByDayRoute
+      parentRoute: typeof AuthenticatedAdminRoute
     }
   }
 }
 
-interface AuthenticatedAdminByDayRouteChildren {
-  AuthenticatedAdminByDayDayRoute: typeof AuthenticatedAdminByDayDayRoute
-}
-
-const AuthenticatedAdminByDayRouteChildren: AuthenticatedAdminByDayRouteChildren =
-  {
-    AuthenticatedAdminByDayDayRoute: AuthenticatedAdminByDayDayRoute,
-  }
-
-const AuthenticatedAdminByDayRouteWithChildren =
-  AuthenticatedAdminByDayRoute._addFileChildren(
-    AuthenticatedAdminByDayRouteChildren,
-  )
-
 interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminByDayRoute: typeof AuthenticatedAdminByDayRouteWithChildren
   AuthenticatedAdminLeaderboardRoute: typeof AuthenticatedAdminLeaderboardRoute
   AuthenticatedAdminLeadsRoute: typeof AuthenticatedAdminLeadsRoute
   AuthenticatedAdminProgressRoute: typeof AuthenticatedAdminProgressRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminByDayDayRoute: typeof AuthenticatedAdminByDayDayRoute
   AuthenticatedAdminTraineeIdRoute: typeof AuthenticatedAdminTraineeIdRoute
+  AuthenticatedAdminByDayIndexRoute: typeof AuthenticatedAdminByDayIndexRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminByDayRoute: AuthenticatedAdminByDayRouteWithChildren,
   AuthenticatedAdminLeaderboardRoute: AuthenticatedAdminLeaderboardRoute,
   AuthenticatedAdminLeadsRoute: AuthenticatedAdminLeadsRoute,
   AuthenticatedAdminProgressRoute: AuthenticatedAdminProgressRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminByDayDayRoute: AuthenticatedAdminByDayDayRoute,
   AuthenticatedAdminTraineeIdRoute: AuthenticatedAdminTraineeIdRoute,
+  AuthenticatedAdminByDayIndexRoute: AuthenticatedAdminByDayIndexRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =
