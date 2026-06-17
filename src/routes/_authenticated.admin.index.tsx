@@ -140,6 +140,10 @@ function AdminTrainees() {
 
   return (
     <div className="space-y-8">
+      <p className="text-xs text-muted-foreground">
+        Click any trainee's name to open their full dashboard — every quiz, upload, PAD report and lead drop.
+        Switch to <strong>By day</strong> to flip the lens and see every trainee's submission for a single task.
+      </p>
       <section className="space-y-3">
         <header>
           <h2 className="display text-xl">Active lead recipients</h2>
