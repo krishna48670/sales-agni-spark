@@ -72,6 +72,26 @@ function Dashboard() {
         </Card>
       )}
 
+      {missingAgreement && (
+        <Card className="flex items-start gap-3 border-primary/50 bg-primary/5 p-4">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-primary">Day 15 — Office Politics agreement pending</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Watch both Office Politics videos on Day 15 and sign the Behavioral Conduct
+              agreement. Day 15 won't complete without it.
+            </p>
+            <Link
+              to="/day/$day"
+              params={{ day: "15" }}
+              className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            >
+              Open Day 15 and sign <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </Card>
+      )}
+
       {isLoading && <p className="text-sm text-muted-foreground">Loading days…</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
