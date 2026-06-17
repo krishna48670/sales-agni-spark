@@ -21,6 +21,13 @@ import { NycPanel } from "@/components/sap/NycPanel";
 import { UploadDropzone } from "@/components/sap/UploadDropzone";
 import { SelfReviewForm } from "@/components/sap/SelfReviewForm";
 import { LeadSheetForm } from "@/components/sap/LeadSheetForm";
+import { BehavioralAgreement } from "@/components/sap/BehavioralAgreement";
+
+const OFFICE_POLITICS_VIDEO_IDS = [
+  "1DJ9hcwxdYH4nkL-oM7QBa0LhpLsUvQsi",
+  "1Uxw6vB6H8kU5GGqDtIaJ9NjJmfHpU1Ti",
+];
+
 
 const QUIZ_LABELS: Record<string, string> = {
   kb: "Knowledge Base",
