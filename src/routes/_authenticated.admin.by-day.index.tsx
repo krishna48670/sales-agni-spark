@@ -1,19 +1,14 @@
-import { createFileRoute, Link, Outlet, useMatches } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { adminListDaysSummary } from "@/lib/sap.functions";
 import { Card } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/admin/by-day/")({
-  component: ByDayLayout,
+  component: ByDayGrid,
 });
 
-function ByDayLayout() {
-  const matches = useMatches();
-  const isChild = matches.some((m) => m.routeId === "/_authenticated/admin/by-day/$day");
-  if (isChild) return <Outlet />;
-  return <ByDayGrid />;
-}
+
 
 function ByDayGrid() {
   const list = useServerFn(adminListDaysSummary);
