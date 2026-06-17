@@ -1048,7 +1048,112 @@ export const adminGetUploadUrl = createServerFn({ method: "POST" })
       .createSignedUrl(data.file_path, 60 * 10);
     if (error || !signed) throw new Error(error?.message ?? "Could not sign URL");
     return { url: signed.signedUrl };
+   });
+
+
+/* ---------- admin: by-day views ---------- */
+export const adminListDaysSummary = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.userId);
+    const [
+      { data: days },
+      { data: approved },
+      { data: progress },
+      { data: uploads },
+      { data: quizzes },
+      { data: pads },
+    ] = await Promise.all([
+      supabaseAdmin.from("days").select("id, day_number, title, quiz_kind, requires_nyc, requires_upload, requires_presentation, requires_self_review").order("day_number"),
+      supabaseAdmin.from("profiles").select("id").eq("status", "approved"),
+      supabaseAdmin.from("day_progress").select("user_id, day_id, status, completed_at"),
+      supabaseAdmin.from("uploads").select("user_id, day_id"),
+      supabaseAdmin.from("quiz_attempts").select("user_id, day_id"),
+      supabaseAdmin.from("pad_reports").select("user_id, report_date"),
+    ]);
+
+    const approvedIds = new Set((approved ?? []).map((p) => p.id));
+    const totalTrainees = approvedIds.size;
+
+    const summary = (days ?? []).map((d) => {
+      const dayProgress = (progress ?? []).filter((p) => p.day_id === d.id && approvedIds.has(p.user_id));
+      const completed = dayProgress.filter((p) => p.status === "completed").length;
+      const uploadCount = (uploads ?? []).filter((u) => u.day_id === d.id && approvedIds.has(u.user_id)).length;
+      const quizCount = (quizzes ?? []).filter((q) => q.day_id === d.id && approvedIds.has(q.user_id)).length;
+      // PAD: count PADs filed on the same date a trainee completed this day
+      let padCount = 0;
+      dayProgress.forEach((p) => {
+        if (!p.completed_at) return;
+        const date = new Date(p.completed_at).toISOString().slice(0, 10);
+        if ((pads ?? []).some((pd) => pd.user_id === p.user_id && pd.report_date === date)) padCount += 1;
+      });
+      return {
+        ...d,
+        totals: { totalTrainees, completed, uploads: uploadCount, quizzes: quizCount, pads: padCount },
+      };
+    });
+
+    return { days: summary, totalTrainees };
   });
+
+export const adminGetDayDetail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ day_number: z.number().int().min(1).max(15) }))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+
+    const { data: day } = await supabaseAdmin
+      .from("days")
+      .select("*")
+      .eq("day_number", data.day_number)
+      .maybeSingle();
+    if (!day) throw new Error("Day not found");
+
+    const { data: approved } = await supabaseAdmin
+      .from("profiles")
+      .select("id, full_name, email, phone")
+      .eq("status", "approved")
+      .order("full_name");
+    const approvedIds = (approved ?? []).map((p) => p.id);
+
+    const [
+      { data: progress },
+      { data: uploads },
+      { data: quizzes },
+      { data: pads },
+      { data: nyc },
+      { data: reviews },
+      { data: agreements },
+    ] = await Promise.all([
+      supabaseAdmin.from("day_progress").select("*").eq("day_id", day.id).in("user_id", approvedIds.length ? approvedIds : ["00000000-0000-0000-0000-000000000000"]),
+      supabaseAdmin.from("uploads").select("*").eq("day_id", day.id),
+      supabaseAdmin.from("quiz_attempts").select("*").eq("day_id", day.id),
+      supabaseAdmin.from("pad_reports").select("*"),
+      day.requires_nyc ? supabaseAdmin.from("nyc_responses").select("*") : Promise.resolve({ data: [] as any[] }),
+      day.requires_self_review ? supabaseAdmin.from("self_reviews").select("*") : Promise.resolve({ data: [] as any[] }),
+      day.day_number === 15 ? supabaseAdmin.from("behavioral_agreements").select("*").eq("day", 15) : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const rows = (approved ?? []).map((p) => {
+      const prog = (progress ?? []).find((x) => x.user_id === p.id) ?? null;
+      const userUploads = (uploads ?? []).filter((u) => u.user_id === p.id);
+      const userQuizzes = (quizzes ?? []).filter((q) => q.user_id === p.id);
+      let pad = null;
+      if (prog?.completed_at) {
+        const date = new Date(prog.completed_at).toISOString().slice(0, 10);
+        pad = (pads ?? []).find((pd) => pd.user_id === p.id && pd.report_date === date) ?? null;
+      }
+      const nycResp = (nyc ?? []).find((n: any) => n.user_id === p.id) ?? null;
+      const selfReview = (reviews ?? []).find((r: any) => r.user_id === p.id) ?? null;
+      const agreement = (agreements ?? []).find((a: any) => a.user_id === p.id) ?? null;
+      return { profile: p, progress: prog, uploads: userUploads, quizzes: userQuizzes, pad, nyc: nycResp, selfReview, agreement };
+    });
+
+    return { day, rows };
+  });
+
+
+
 
 
 /* ---------- final scorecard ----------

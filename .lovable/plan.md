@@ -1,92 +1,45 @@
 ## Goal
+Give admin two complementary lenses on trainee submissions:
+1. **Per-trainee dashboard** (already exists at `/admin/trainee/$id` — just make it more discoverable).
+2. **Per-task / per-day view** (NEW) — pick a day, see every trainee's submission for that day side-by-side.
 
-Embed two Office Politics videos (from the shared Drive folder) into **Day 15** as a mandatory **Behavioral Conduct** module. Trainee must tick every listed conduct point before Day 15 can be marked complete. Agreement is recorded with timestamp for admin audit.
+## What I'll build
 
-## Why Day 15
+### 1. New admin tab: "By day"
+- Add **"By day"** to the admin top nav in `src/routes/_authenticated.admin.tsx` (between Progress and Leads pool).
+- Add a one-line hint on the Trainees tab clarifying that each trainee name opens their full dashboard.
 
-Day 15 is the program's final / commitment day. Office Politics is a lifelong workplace conduct standard, not a tactical skill — placing it at the end makes it a "graduation pledge" they enter the floor with, right alongside the FOCUSED daily checklist already on Day 15.
+### 2. `/admin/by-day` — day grid
+- 15 day cards. Each card shows:
+  - Day number + title
+  - Task badges (quiz / upload / NYC / self-review / PAD required)
+  - Aggregate across approved trainees: `X/N completed`, `U uploads`, `Q quiz attempts`, `P PADs filed`, `M missing deliverable`
+- Click a card → `/admin/by-day/$day`.
 
----
+### 3. `/admin/by-day/$day` — day detail
+- Header: Day N — title, requirements summary.
+- One row per approved trainee with their submissions for **this day only**:
+  - Status (not started / in progress / completed) + missing-deliverable warning (same rule used in trainee detail)
+  - Uploads (filename, AI score, View button → reuses `adminGetUploadUrl` for signed URL)
+  - Quiz attempts (kind, status, AI score)
+  - PAD report (filed yes/no)
+  - NYC response (if Day 11)
+  - Self-review snippet (if Day 14/15)
+  - Behavioral agreement (if Day 15: signed by + timestamp)
+  - Trainee name links to `/admin/trainee/$id`
 
-## What gets built
+## Server functions (`src/lib/sap.functions.ts`)
+- `adminListDaysSummary()` — returns all 15 days with aggregate counts. Admin-gated.
+- `adminGetDayDetail({ day_number })` — returns day record + per-trainee array (profile, progress, uploads, quizzes, pad, nyc, selfReview, behavioralAgreement). Admin-gated.
 
-### 1. Day 15 content (DB content_md update)
-
-New top section on the Day 15 page, above the existing FOCUSED checklist:
-
-- **Office Politics — Behavioral Conduct (Mandatory)**
-  - Short intro paragraph
-  - Two embedded video players (Google Drive `/preview` iframes) from the folder you shared
-  - "Agreement" block (rendered by a new component, not raw markdown) with the conduct points listed below
-  - Day 15 cannot be marked complete until every point is ticked + a typed full-name acknowledgment is saved
-
-### 2. Conduct points the trainee must tick
-
-Each is a separate checkbox; all required:
-
-1. I will not engage in gossip or backbiting about colleagues or management.
-2. I will respect the hierarchy and chain of command.
-3. I will not form or join cliques, factions, or "groupism" at work.
-4. I will not discuss salary, incentives, or personal grievances with peers.
-5. I will raise issues directly with my manager, never behind their back.
-6. I will not spread rumors or forward unverified information.
-7. I will keep client, lead, and internal data confidential.
-8. I will take ownership of mistakes instead of blaming teammates.
-9. I will support team decisions in public even when I disagreed in private.
-10. I understand that violating these points is grounds for removal from the program / team.
-
-### 3. New table: `behavioral_agreements`
-
-Stores the signed acknowledgment per user.
-
-Columns:
-- `id uuid pk`
-- `user_id uuid` → references `auth.users(id)`, unique
-- `day int` (defaults 15, future-proof if we add more pledges)
-- `points_agreed jsonb` (array of the exact point strings ticked)
-- `full_name text` (typed signature)
-- `signed_at timestamptz default now()`
-
-RLS:
-- Trainee: insert + select own row
-- Admin: select all (via `has_role`)
-- GRANT block for `authenticated` + `service_role` per project rules
-
-### 4. New server functions (in `src/lib/sap.functions.ts`)
-
-- `submitBehavioralAgreement({ points, fullName })` — validates all 10 points present, name non-empty, upserts the row for the current user
-- `getMyBehavioralAgreement()` — returns the current user's signed row (or null) so the UI can show "Signed on …" state
-- Update `completeDay` guard: when `day === 15`, require a `behavioral_agreements` row for the user; otherwise throw "Sign the Office Politics agreement first."
-
-### 5. New component: `src/components/sap/BehavioralAgreement.tsx`
-
-- Renders the 10 checkboxes + full-name input + Submit button
-- Once signed, locks into read-only "✓ Signed by {name} on {date}" state
-- Loaded inside Day 15 page above the FOCUSED checklist
-
-### 6. Day 15 page wiring (`src/routes/_authenticated.day.$day.tsx`)
-
-- When `day === 15`, render two Drive video embeds + `<BehavioralAgreement />` above the markdown content
-- Dashboard banner (`_authenticated.dashboard.tsx`): if user is on/past Day 15 and hasn't signed, show "Sign the Office Politics conduct agreement to complete Day 15."
-
-### 7. Admin visibility (`_authenticated.admin.trainee.$id.tsx`)
-
-- Show "Office Politics Agreement: ✓ Signed by {name} on {date}" or "❌ Not signed" in the trainee detail card
-
----
-
-## Video embed approach
-
-The Drive folder you shared is set to "Anyone with the link → Viewer". I'll list the two files via the folder's public listing and embed each as:
-
-```html
-<iframe src="https://drive.google.com/file/d/{FILE_ID}/preview" allow="autoplay" />
-```
-
-If for some reason the two file IDs can't be enumerated at build time, I'll add a small admin-only input on Day 15 (or a constant in code) where you paste the two file IDs once — I'll confirm with you before falling back to that.
+## Files
+- New: `src/routes/_authenticated.admin.by-day.tsx` (grid)
+- New: `src/routes/_authenticated.admin.by-day.$day.tsx` (detail)
+- Edit: `src/routes/_authenticated.admin.tsx` (nav link)
+- Edit: `src/routes/_authenticated.admin.index.tsx` (small hint)
+- Edit: `src/lib/sap.functions.ts` (two new server fns)
 
 ## Out of scope
-
-- No quiz for this module (agreement-based, not knowledge-tested)
-- No changes to the existing Day 15 FOCUSED checklist content
-- No new role/permission model — uses existing `trainee` / `admin` roles
+- No DB changes / no new tables.
+- Read-only views (no editing trainee submissions from admin).
+- No CSV export (can add later if you want it).

@@ -18,6 +18,7 @@ function AdminLayout() {
         <nav className="mt-4 flex gap-3 border-b border-border text-sm">
           {[
             { to: "/admin", label: "Trainees" },
+            { to: "/admin/by-day", label: "By day" },
             { to: "/admin/progress", label: "Progress" },
             { to: "/admin/leads", label: "Leads pool" },
             { to: "/admin/leaderboard", label: "Leaderboard" },
