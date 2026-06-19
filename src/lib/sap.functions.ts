@@ -317,7 +317,7 @@ function quizContext(kind: string) {
     case "sip":
       return "Sales Implementation Program (https://4monthssip.jiteshmanwani.com/) — a 4-month program where JMAC sets up the client's sales team, scripts, processes, CRM, and reporting so conversions and profit improve. Test understanding of deliverables, timeline, ideal client profile, pricing logic.";
     case "lgs":
-      return "Lead Generation Services (https://marketing3mo.lovable.app) — JMAC runs performance marketing to deliver qualified leads to the client. Test understanding of channels used, lead quality SLAs, what client must do on their end.";
+      return "Lead Generation Services (https://4monthlgs.jiteshmanwani.com/) — JMAC runs performance marketing to deliver qualified leads to the client. Test understanding of channels used, lead quality SLAs, what client must do on their end.";
     case "topic":
       return "Sales Implementation Program recordings on three topics: (1) First impression on a call — first 10 seconds matter most. (2) Who is the best customer — profile + qualifiers. (3) How to take follow-ups — cadence, channels, what to say.";
     case "ppm":
