@@ -1,0 +1,2 @@
+UPDATE public.days SET resource_links = '[{"label":"LGS Webpage (reference)","type":"web","url":"https://4monthlgs.jiteshmanwani.com/"}]'::jsonb WHERE day_number = 7;
+UPDATE public.days SET resource_links = '[{"label":"LGS Webpage","type":"web","url":"https://4monthlgs.jiteshmanwani.com/"}]'::jsonb WHERE day_number = 4;
