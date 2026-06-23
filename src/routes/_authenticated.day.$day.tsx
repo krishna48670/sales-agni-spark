@@ -192,6 +192,13 @@ function DayPage() {
 
 
 
+      {d.day_number === 1 && (
+        <section>
+          <h2 className="display mb-3 text-xl">Acknowledge your sales role</h2>
+          <RoleAcknowledgement />
+        </section>
+      )}
+
       {d.day_number === 2 && (
         <section>
           <h2 className="display mb-3 text-xl">Lead Tracking Sheet</h2>
