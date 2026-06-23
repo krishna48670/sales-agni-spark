@@ -511,6 +511,27 @@ export type Database = {
           },
         ]
       }
+      role_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       self_reviews: {
         Row: {
           ai_feedback: string | null
@@ -663,6 +684,7 @@ export type Database = {
         | "objection_lgs"
         | "objection_ppm"
         | "focused"
+        | "roles"
       upload_kind:
         | "script_10sec"
         | "call_recording"
@@ -810,6 +832,7 @@ export const Constants = {
         "objection_lgs",
         "objection_ppm",
         "focused",
+        "roles",
       ],
       upload_kind: [
         "script_10sec",

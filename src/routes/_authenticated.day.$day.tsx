@@ -22,6 +22,7 @@ import { UploadDropzone } from "@/components/sap/UploadDropzone";
 import { SelfReviewForm } from "@/components/sap/SelfReviewForm";
 import { LeadSheetForm } from "@/components/sap/LeadSheetForm";
 import { BehavioralAgreement } from "@/components/sap/BehavioralAgreement";
+import { RoleAcknowledgement } from "@/components/sap/RoleAcknowledgement";
 
 const OFFICE_POLITICS_VIDEO_IDS = [
   "1DJ9hcwxdYH4nkL-oM7QBa0LhpLsUvQsi",
@@ -40,6 +41,7 @@ const QUIZ_LABELS: Record<string, string> = {
   objection_sip: "Objection Handling — Sales Implementation Program",
   objection_lgs: "Objection Handling — Lead Generation Services",
   objection_ppm: "Objection Handling — Profit Pro Max",
+  roles: "Four Sales Roles",
 };
 const quizKindLabel = (k: string) => QUIZ_LABELS[k] ?? k;
 
@@ -189,6 +191,13 @@ function DayPage() {
       })()}
 
 
+
+      {d.day_number === 1 && (
+        <section>
+          <h2 className="display mb-3 text-xl">Acknowledge your sales role</h2>
+          <RoleAcknowledgement />
+        </section>
+      )}
 
       {d.day_number === 2 && (
         <section>

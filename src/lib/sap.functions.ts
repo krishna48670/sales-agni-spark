@@ -188,6 +188,30 @@ export const getMyBehavioralAgreement = createServerFn({ method: "GET" })
     return { agreement: data ?? null };
   });
 
+/* ---------- Day 1 — four sales roles acknowledgement ---------- */
+export const acknowledgeRoles = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { error } = await supabase
+      .from("role_acknowledgements")
+      .upsert({ user_id: userId, acknowledged_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const getMyRoleAcknowledgement = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data } = await supabase
+      .from("role_acknowledgements")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+    return { acknowledgement: data ?? null };
+  });
+
 export const completeDay = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ day_id: z.string().uuid() }))
@@ -200,6 +224,28 @@ export const completeDay = createServerFn({ method: "POST" })
       .select("day_number")
       .eq("id", data.day_id)
       .maybeSingle();
+    if (dayRow?.day_number === 1) {
+      const { data: ack } = await supabaseAdmin
+        .from("role_acknowledgements")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!ack) {
+        throw new Error("Tick the 'I understand the four sales roles' acknowledgement above before marking Day 1 complete.");
+      }
+      const { data: attempts } = await supabaseAdmin
+        .from("quiz_attempts")
+        .select("ai_score")
+        .eq("user_id", userId)
+        .eq("day_id", data.day_id)
+        .eq("kind", "roles")
+        .order("created_at", { ascending: false })
+        .limit(1);
+      const best = attempts?.[0]?.ai_score ?? null;
+      if (best === null || best < 75) {
+        throw new Error("Score at least 75% on the Sales Roles quiz before marking Day 1 complete.");
+      }
+    }
     if (dayRow?.day_number === 2) {
       const { data: prof } = await supabaseAdmin
         .from("profiles")
