@@ -22,6 +22,7 @@ import { UploadDropzone } from "@/components/sap/UploadDropzone";
 import { SelfReviewForm } from "@/components/sap/SelfReviewForm";
 import { LeadSheetForm } from "@/components/sap/LeadSheetForm";
 import { BehavioralAgreement } from "@/components/sap/BehavioralAgreement";
+import { RoleAcknowledgement } from "@/components/sap/RoleAcknowledgement";
 
 const OFFICE_POLITICS_VIDEO_IDS = [
   "1DJ9hcwxdYH4nkL-oM7QBa0LhpLsUvQsi",
