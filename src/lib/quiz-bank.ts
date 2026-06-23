@@ -1002,7 +1002,58 @@ export const FOCUSED_BANK: BankItem[] = [
   }
 ];
 
-export const BANKS: Record<string, BankItem[]> = { kb: KB_BANK, sip: SIP_BANK, lgs: LGS_BANK, ppm: PPM_BANK, focused: FOCUSED_BANK };
+export const ROLES_BANK: BankItem[] = [
+  {
+    id: "roles-1",
+    q: "Which sales role is responsible only for booking qualified appointments and does NOT pitch the offer or take payment?",
+    options: {
+      A: "Closer",
+      B: "Appointment Setter",
+      C: "Customer Relationship Manager",
+      D: "Sales Coordinator",
+    },
+    correct: "B",
+    explanation: "The Appointment Setter qualifies leads and books appointments for the Closer — they don't pitch or close.",
+  },
+  {
+    id: "roles-2",
+    q: "Who runs the actual sales conversation, handles objections, and collects payment from the prospect?",
+    options: {
+      A: "Appointment Setter",
+      B: "Sales Coordinator",
+      C: "Closer",
+      D: "Customer Relationship Manager",
+    },
+    correct: "C",
+    explanation: "The Closer meets the prospect, runs the pitch, handles objections, and takes payment.",
+  },
+  {
+    id: "roles-3",
+    q: "After payment is received, who takes over to onboard the new customer and deliver ongoing service?",
+    options: {
+      A: "Customer Relationship Manager (CRM)",
+      B: "Closer",
+      C: "Appointment Setter",
+      D: "Sales Coordinator",
+    },
+    correct: "A",
+    explanation: "The CRM owns the customer post-sale — onboarding, service, renewals, upsells.",
+  },
+  {
+    id: "roles-4",
+    q: "Which role is internal (not client-facing) and exists to coordinate between Appointment Setter, Closer, and CRM?",
+    options: {
+      A: "Closer",
+      B: "Appointment Setter",
+      C: "Customer Relationship Manager",
+      D: "Sales Coordinator",
+    },
+    correct: "D",
+    explanation: "The Sales Coordinator keeps the pipeline tight between the three client-facing roles — never talks to clients directly.",
+  },
+];
+
+export const BANKS: Record<string, BankItem[]> = { kb: KB_BANK, sip: SIP_BANK, lgs: LGS_BANK, ppm: PPM_BANK, focused: FOCUSED_BANK, roles: ROLES_BANK };
 
 // ============================================================================
 // OBJECTION HANDLING — RUBRIC BANKS
