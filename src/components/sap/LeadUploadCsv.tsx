@@ -163,7 +163,7 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
     setBusy(true);
     try {
       const res = await importFn({ data: { rows: normalized } });
-      toast.success(`Imported ${res.imported} leads, assigned across ${res.trainees} trainees`);
+      toast.success(`Imported ${res.imported} leads, assigned across ${res.trainees} trainees${res.skippedDuplicates ? ` · ${res.skippedDuplicates} duplicates skipped` : ""}`);
       setRawRows([]); setNormalized([]); setSkipped(0); setFileName("");
       onImported();
     } catch (e: any) {
