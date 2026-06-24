@@ -214,11 +214,45 @@ export const importLeads = createServerFn({ method: "POST" })
     }
 
 
+    // De-duplicate incoming rows against existing leads_pool AND within the batch.
+    // Match key: last 10 digits of phone (handles +91 / spaces / dashes variants),
+    // OR exact case-insensitive email when present.
+    const normPhone = (p?: string | null) => (p ?? "").replace(/\D/g, "").slice(-10);
+    const normEmail = (e?: string | null) => (e ?? "").trim().toLowerCase();
+
+    const { data: existing, error: exErr } = await supabaseAdmin
+      .from("leads_pool")
+      .select("phone, lead_email");
+    if (exErr) throw new Error(exErr.message);
+
+    const existingPhones = new Set<string>();
+    const existingEmails = new Set<string>();
+    for (const e of existing ?? []) {
+      const p = normPhone((e as any).phone);
+      if (p.length === 10) existingPhones.add(p);
+      const em = normEmail((e as any).lead_email);
+      if (em) existingEmails.add(em);
+    }
+
+    const seenPhones = new Set<string>();
+    const seenEmails = new Set<string>();
+    let skippedDuplicates = 0;
+    const dedupedRows = data.rows.filter((r) => {
+      const p = normPhone(r.phone);
+      const em = normEmail(r.lead_email);
+      const phoneDup = p.length === 10 && (existingPhones.has(p) || seenPhones.has(p));
+      const emailDup = em.length > 0 && (existingEmails.has(em) || seenEmails.has(em));
+      if (phoneDup || emailDup) { skippedDuplicates++; return false; }
+      if (p.length === 10) seenPhones.add(p);
+      if (em) seenEmails.add(em);
+      return true;
+    });
+
     // Insert leads in batches to avoid payload/row limits.
     const BATCH = 500;
     const insertedLeads: Array<{ id: string; lead_name: string; phone: string; business: string | null; source: string | null; notes: string | null; lead_date: string | null; lead_time: string | null; lead_email: string | null; turnover: string | null; lead_submitted_at: string | null }> = [];
-    for (let i = 0; i < data.rows.length; i += BATCH) {
-      const chunk = data.rows.slice(i, i + BATCH).map((r) => ({ ...r, active: true }));
+    for (let i = 0; i < dedupedRows.length; i += BATCH) {
+      const chunk = dedupedRows.slice(i, i + BATCH).map((r) => ({ ...r, active: true }));
       const { data: ins, error: lErr } = await supabaseAdmin
         .from("leads_pool")
         .insert(chunk)
