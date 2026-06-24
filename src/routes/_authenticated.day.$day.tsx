@@ -240,7 +240,7 @@ function DayPage() {
       {d.quiz_kind && (
         <section>
           <h2 className="display mb-3 text-xl">Quiz · {quizKindLabel(d.quiz_kind)}</h2>
-          <QuizRunner kind={d.quiz_kind} dayId={d.id} />
+          <QuizRunner kind={d.quiz_kind} dayId={d.id} disableFocusGuard={d.day_number === 10} />
         </section>
       )}
 
