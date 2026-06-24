@@ -35,7 +35,7 @@ export function LeadUploadGoogleSheet({ onImported }: { onImported: () => void }
     setImporting(true);
     try {
       const res = await importFn({ data: { rows: preview.normalized as any } });
-      toast.success(`Imported ${res.imported} leads, assigned across ${res.trainees} trainees`);
+      toast.success(`Imported ${res.imported} leads, assigned across ${res.trainees} trainees${res.skippedDuplicates ? ` · ${res.skippedDuplicates} duplicates skipped` : ""}`);
       setPreview(null); setUrl("");
       onImported();
     } catch (e: any) {
