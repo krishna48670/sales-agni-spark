@@ -70,7 +70,7 @@ export function QuizRunner({ kind, dayId, disableFocusGuard = false }: { kind: s
 
   return (
     <div className="space-y-4">
-      {!graded && <FocusBanner violations={violations} />}
+      {!graded && !disableFocusGuard && <FocusBanner violations={violations} />}
       {graded && attempt.ai_score !== null && (
         <Card className="border-primary/40 bg-primary/10 p-5">
           <div className="flex items-baseline justify-between">
