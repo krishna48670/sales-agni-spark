@@ -357,6 +357,7 @@ https://sales-agni-spark.lovable.app/lrms
       assigned: assignments.length,
       trainees: trainees.length,
       notified,
+      skippedDuplicates,
     };
   });
 
