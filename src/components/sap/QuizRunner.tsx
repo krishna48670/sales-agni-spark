@@ -20,14 +20,14 @@ type Attempt = {
   ai_feedback: { id: string; score: number; feedback: string }[] | null;
 };
 
-export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | null }) {
+export function QuizRunner({ kind, dayId, disableFocusGuard = false }: { kind: string; dayId?: string | null; disableFocusGuard?: boolean }) {
   const start = useServerFn(startQuiz);
   const submit = useServerFn(submitQuiz);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [grading, setGrading] = useState(false);
-  const violations = useFocusGuard(!!attempt && attempt.status !== "graded");
+  const violations = useFocusGuard(!disableFocusGuard && !!attempt && attempt.status !== "graded");
 
   const begin = async () => {
     setLoading(true);
@@ -70,7 +70,7 @@ export function QuizRunner({ kind, dayId }: { kind: string; dayId?: string | nul
 
   return (
     <div className="space-y-4">
-      {!graded && <FocusBanner violations={violations} />}
+      {!graded && !disableFocusGuard && <FocusBanner violations={violations} />}
       {graded && attempt.ai_score !== null && (
         <Card className="border-primary/40 bg-primary/10 p-5">
           <div className="flex items-baseline justify-between">
