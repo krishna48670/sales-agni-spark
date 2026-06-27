@@ -1,81 +1,48 @@
-## What's being added
+# Analyze Trainee Lead Sheet (Admin)
 
-Three new pieces of training content, placed on the days where they're most useful.
+Goal: next to each trainee's submitted Google Sheet link in the admin view, add an **Analyze Sheet** button that runs an AI analysis and returns a quick read on **quantity + quality** of work — without you opening the sheet.
 
----
+## What you'll see
 
-### 1. T-Book (testimonial / nurturing library)
+On the admin trainee detail page (and as a column in the trainees list), beside the existing "Open trainee's Google Sheet ↗" link:
 
-Link: `https://tbook.jiteshmanwani.com/`
+- **[Analyze Sheet]** button → opens a panel with:
+  - Total rows / leads logged
+  - Calls made (rows with a conversation note)
+  - Interested / Not interested / Follow-up later / Unclear
+  - Leads with missing phone or email (data hygiene)
+  - Last activity date detected
+  - 2–3 sentence AI summary on quality of conversation notes (generic vs specific, follow-up discipline)
+  - Top 3 leads worth following up (AI pick based on notes)
+- Result is cached per sheet for 10 min so re-clicks are instant/free.
 
-Add as a resource on three days, each with cadence guidance and the B2B-vs-B2C audience-fit warning:
+## How it works (technical)
 
-- **Day 3 — Sales Implementation Program**: "Send 1 nurturing piece / week" (longer sales cycle)
-- **Day 8 — FOCUSED / First 10 Seconds**: full T-Book explainer (nurturing vs follow-up distinction, when to open T-Book, how to pick relevant content for the prospect)
-- **Day 11 — Profit Pro Max**: "Send 1 nurturing piece every 3 days" (shorter sales cycle)
+1. **Server fn** `analyzeTraineeSheet({ userId })` in `src/lib/sap.functions.ts` (admin-gated via `has_role('admin')`).
+2. Reads `profiles.lead_sheet_url`, extracts the spreadsheet ID.
+3. Fetches sheet values via the **Google Sheets connector gateway** (`GOOGLE_SHEETS_API_KEY` is already linked) — first sheet, range `A1:Z2000`.
+4. Auto-detects header columns (name / phone / email / status / notes / date) by fuzzy header match.
+5. Computes deterministic counts in code (total, calls, interested buckets, missing fields, last date) — these are facts, not AI guesses.
+6. Sends a compact sample (headers + up to ~80 rows of notes/status) to **Lovable AI Gateway** (`google/gemini-2.5-flash`) for the qualitative summary + top-3 picks, returned as structured JSON.
+7. Caches result in a new table `sheet_analyses (user_id, sheet_url, analyzed_at, result_json)` for 10 min reuse.
+8. UI: new `<SheetAnalysisPanel />` in `src/components/sap/SheetAnalysisPanel.tsx`, wired into `_authenticated.admin.trainee.$id.tsx`. Optional small "Analyze" button on each row in `_authenticated.admin.index.tsx`.
 
-Implementation: `resource_links` row on Days 3 and 11; full markdown section on Day 8 (since FOCUSED's "S = Share Nurturing Content" maps directly to T-Book).
+## Important caveat to confirm
 
----
+The Google Sheets connector authenticates as **your** Google account (`jiteshmanwani@...`). For the analyzer to read a trainee's sheet, the sheet must be **shared with that account** (or set to "Anyone with link can view"). If a sheet isn't accessible, the button will show: *"Sheet not shared with admin account — ask trainee to share view access."*
 
-### 2. Four Sales Roles — Day 1 (Orientation)
+Two options — pick one:
 
-New content section on Day 1 explaining the four roles:
+- **(A)** Require trainees to set their sheet to "Anyone with link → Viewer" when submitting in Day 2 (add a one-line instruction + a validator hint). Simplest.
+- **(B)** Add an instruction telling trainees to share their sheet specifically with the admin Google account.
 
-1. **Appointment Setter** — sets appointments for the closer (most trainees here, ~80–90%)
-2. **Closer** — meets the prospect, closes the deal, takes payment
-3. **Customer Relationship Manager (CRM)** — takes over post-sale, onboards, serves the client
-4. **Sales Coordinator** — internal role, coordinates Setter ↔ Closer ↔ CRM (not client-facing)
+Default plan assumes **(A)**. Confirm or switch to (B) and I'll adjust the Day 2 copy + error message.
 
-Plus a note: "You're most likely an appointment setter — confirm with your manager if unsure."
+## Files
 
-**Acknowledgement + mini-quiz gate**: Day 1 will only mark complete once the trainee:
-- Ticks "I understand the four sales roles and know which one I'm in"
-- Passes a 4-question quiz (one Q per role — which role does X?)
-
----
-
-### 3. FOCUSED Off-Call SOP — Day 8 (full explainer with examples)
-
-Day 8 already carries the `focused` quiz; right now the framework isn't taught on-page. Add a full explainer above the 10-sec script section:
-
-Each letter gets a heading, 1-paragraph explanation, a real example, and the bullet checklist:
-
-- **F — Follow Up**: pending / hot / proposal-sent / payment-pending / no-response leads
-- **O — Organize LRMS/CRMS**: notes, status, next follow-up date, objections, buying reasons
-- **C — Call Review**: good calls + own calls, mistakes, improvements
-- **U — Understand the Next Lead**: research prospect, business, prepare questions + likely objections
-- **S — Share Nurturing Content**: testimonials, case studies, educational, value-add → links to T-Book here
-- **E — Educate Yourself**: product, industry, sales training, objection handling, scripts
-- **D — Develop Belief**: success stories, client wins, case studies → strengthen belief in product/company/self
-
-Memory line at the bottom: `FOCUSED = Follow Up → Organize CRM → Call Review → Understand Next Lead → Share Content → Educate Yourself → Develop Belief`
-
----
-
-## Technical plan
-
-**DB migration** (`supabase/migrations/<timestamp>_focused_tbook_roles.sql`):
-- `UPDATE days` to extend `content_md` for Day 1 (4 roles), Day 8 (FOCUSED explainer + T-Book section), Day 3 and Day 11 (T-Book cadence note)
-- `UPDATE days` to append T-Book to `resource_links` JSONB on Days 3, 8, 11
-- Extend Day 1 with a small quiz_kind value or handle via a new flag — see below
-
-**Day 1 acknowledgement + 4-question role quiz**:
-- Add `quiz_kind = 'roles'` to Day 1 (`UPDATE days SET quiz_kind = 'roles' WHERE day_number = 1`)
-- Add the 4 role questions to `src/lib/quiz-bank.ts` under a new `roles` bank
-- Update `QUIZ_LABELS` in `src/routes/_authenticated.day.$day.tsx` with `roles: "Sales Roles"`
-- Acknowledgement checkbox: reuse the lightweight pattern from `BehavioralAgreement` but trimmed — single tick + name not needed; store in a new tiny table OR piggy-back on a `day_progress` field. Simplest: add an `acknowledgements` JSONB to `day_progress` (or new `role_acknowledgements` table). Plan defaults to a new `role_acknowledgements` table (user_id, acknowledged_at) with RLS + GRANTs.
-- `completeDay` server fn: when `day_number = 1`, require both the acknowledgement row AND a passing `roles` quiz attempt.
-
-**Files touched**:
-- New migration (content + Day 1 quiz_kind + new `role_acknowledgements` table with grants/RLS)
-- `src/lib/quiz-bank.ts` — add `roles` question set (4 Qs)
-- `src/lib/sap.functions.ts` — extend `completeDay` Day-1 gate; add `acknowledgeRoles` + `getMyRoleAcknowledgement` server fns
-- `src/components/sap/RoleAcknowledgement.tsx` — new component (checkbox + save)
-- `src/routes/_authenticated.day.$day.tsx` — render `<RoleAcknowledgement />` on Day 1, add `roles` to `QUIZ_LABELS`
-
-## Out of scope
-
-- No changes to admin views
-- No new uploads or PAD requirements
-- T-Book is treated as a static external link only (no embed, no tracking)
+- New: `src/components/sap/SheetAnalysisPanel.tsx`
+- New migration: `sheet_analyses` table + RLS (admin read/write, service_role all) + GRANTs
+- Edit: `src/lib/sap.functions.ts` (add `analyzeTraineeSheet`)
+- Edit: `src/lib/ai.server.ts` (add `analyzeLeadSheet` helper using existing gateway)
+- Edit: `src/routes/_authenticated.admin.trainee.$id.tsx` (mount panel)
+- Edit: `src/routes/_authenticated.admin.index.tsx` (optional inline button)
