@@ -5,9 +5,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Download } from "lucide-react";
 
-import { adminGetTraineeDetail, adminGetUploadUrl } from "@/lib/sap.functions";
+import { adminGetTraineeDetail, adminGetUploadUrl, adminAnalyzeLeadSheet } from "@/lib/sap.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Sparkles, Loader2 } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/admin/trainee/$id")({
   component: TraineeDetail,
