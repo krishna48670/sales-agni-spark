@@ -64,7 +64,7 @@ function AdminProgress() {
         const bv = b.lastActivityAt ? new Date(b.lastActivityAt).getTime() : 0;
         return bv - av;
       }
-      if (sortBy === "onTime") return b.leads.onTimePct - a.leads.onTimePct;
+      if (sortBy === "onTime") return b.leads.called - a.leads.called;
       // currentDay default
       return b.currentDay - a.currentDay || b.completedDays - a.completedDays;
     });
@@ -109,7 +109,7 @@ function AdminProgress() {
               <SelectItem value="currentDay">Current day</SelectItem>
               <SelectItem value="completedDays">Days completed</SelectItem>
               <SelectItem value="lastActivity">Last activity</SelectItem>
-              <SelectItem value="onTime">On-time call %</SelectItem>
+              <SelectItem value="onTime">Leads called</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -134,7 +134,7 @@ function AdminProgress() {
                 <th className="p-3">Days 1–{kpis?.totalDays ?? 15}</th>
                 <th className="p-3">Quizzes</th>
                 <th className="p-3">Leads (A/S/P/F)</th>
-                <th className="p-3">On-time</th>
+                <th className="p-3">Called</th>
                 <th className="p-3">PAD</th>
                 <th className="p-3">Self review</th>
                 <th className="p-3">Last activity</th>
@@ -187,8 +187,8 @@ function AdminProgress() {
                     <div>{t.leads.assigned} / <span className="text-green-700">{t.leads.sent}</span> / <span className="text-amber-700">{t.leads.pending}</span> / <span className="text-red-700">{t.leads.failed}</span></div>
                   </td>
                   <td className="p-3 text-xs">
-                    <div className="font-medium">{t.leads.onTimePct}%</div>
-                    <div className="text-muted-foreground">{t.leads.called} called</div>
+                    <div className="font-medium">{t.leads.called}</div>
+                    <div className="text-muted-foreground">called</div>
                   </td>
                   <td className="p-3 text-xs">{t.pads.filed}/{t.pads.total}</td>
                   <td className="p-3 text-xs">{t.selfReviewSubmitted ? <span className="text-gold">✓</span> : "—"}</td>
