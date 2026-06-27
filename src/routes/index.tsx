@@ -45,7 +45,7 @@ function Landing() {
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}
           className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground md:text-lg"
         >
-          Fifteen days. Quizzes graded by AI. Random lead drops with a 4-minute clock.
+          Fifteen days. Quizzes graded by AI. Random lead drops you have to act on.
           Daily PAD reports. No place for talkers — only people who pick up the phone.
         </motion.p>
         <motion.div
@@ -59,7 +59,7 @@ function Landing() {
         <div className="mx-auto mt-20 grid max-w-3xl gap-4 sm:grid-cols-3">
           {[
             { icon: ClipboardCheck, t: "AI-graded quizzes", d: "Knowledge Base, Sales Implementation Program, Lead Generation Services, Profit Pro Max, objections — graded on substance, not vibes." },
-            { icon: Phone, t: "4-minute lead clock", d: "Leads drop without warning. Call within 4 minutes or it counts against you." },
+            { icon: Phone, t: "Random lead drops", d: "Leads drop without warning during work hours. Pick up the phone and call." },
             { icon: Target, t: "PAD every day", d: "Plan, Actual, Deficit. Owned by you. Visible to your manager." },
           ].map((f) => (
             <div key={f.t} className="rounded-xl border border-border bg-card/60 p-5 text-left">
