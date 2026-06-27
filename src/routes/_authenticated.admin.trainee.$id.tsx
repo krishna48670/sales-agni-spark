@@ -45,6 +45,8 @@ function TraineeDetail() {
             <span className="text-destructive">not submitted</span>
           )}
         </p>
+        {profile?.lead_sheet_url && <SheetAnalysisPanel userId={id} />}
+
         <p className="mt-2 text-xs">
           Office Politics Agreement:{" "}
           {behavioralAgreement ? (
