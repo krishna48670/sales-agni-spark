@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Phone, Clock, Target, CheckCircle2, XCircle } from "lucide-react";
+import { Phone, Target, CheckCircle2, XCircle } from "lucide-react";
 
 import { listMyLeads, logAssignmentCall } from "@/lib/leads.functions";
 import { Button } from "@/components/ui/button";
@@ -70,19 +70,11 @@ function LeadsPage() {
   const history = rows.filter((a: any) => a.called_at);
 
   const stats = useMemo(() => {
-    const called = history.length;
-    const within = history.filter((h: any) => (h.delta_seconds ?? 9999) <= 240).length;
-    const avg =
-      called > 0
-        ? Math.round(history.reduce((s: number, h: any) => s + (h.delta_seconds ?? 0), 0) / called)
-        : 0;
     return {
       total: rows.length,
-      called,
-      pct: called ? Math.round((within / called) * 100) : 0,
-      avg,
+      called: history.length,
     };
-  }, [history, rows.length]);
+  }, [history.length, rows.length]);
 
   return (
     <div className="space-y-6">
@@ -90,15 +82,13 @@ function LeadsPage() {
         <p className="text-xs uppercase tracking-[0.25em] text-primary">Lead game</p>
         <h1 className="display mt-1 text-3xl">Your leads — pick up the phone.</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Call within <strong>4 minutes</strong> of release. Time is auto-calculated when you log the call.
+          Call every released lead and log the outcome. New leads drop between 10 AM – 7 PM IST, Mon–Sat.
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Stat icon={Phone} label="Total assigned" value={stats.total} />
         <Stat icon={Target} label="Called" value={stats.called} />
-        <Stat icon={Clock} label="Within 4 min" value={`${stats.pct}%`} />
-        <Stat icon={Clock} label="Avg response" value={`${stats.avg}s`} />
       </div>
 
       <section>
@@ -137,7 +127,6 @@ function LeadsPage() {
         <h2 className="display mb-3 text-lg">History ({history.length})</h2>
         <div className="space-y-2">
           {history.map((a: any) => {
-            const fast = (a.delta_seconds ?? 9999) <= 240;
             return (
               <Card key={a.id} className="p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -153,9 +142,6 @@ function LeadsPage() {
                         <XCircle className="inline size-3" />
                       )}{" "}
                       {a.call_connected ? "Connected" : "No-answer"}
-                    </span>
-                    <span className={fast ? "text-gold" : "text-destructive"}>
-                      {a.delta_seconds}s
                     </span>
                     <span className="text-muted-foreground">{fmt(a.called_at)}</span>
                   </div>
@@ -191,14 +177,10 @@ function ActiveLeadCard({
   const submit = async (connected: boolean) => {
     setBusy(true);
     try {
-      const r = await log({
+      await log({
         data: { assignment_id: a.id, call_connected: connected, outcome_notes: notes },
       });
-      toast[r.within_4_min ? "success" : "warning"](
-        r.within_4_min
-          ? `Logged within ${r.delta_seconds}s ✔`
-          : `Logged at ${r.delta_seconds}s — over 4 min`,
-      );
+      toast.success("Call logged ✔");
       onLogged();
     } catch (e: any) {
       toast.error(e.message);
