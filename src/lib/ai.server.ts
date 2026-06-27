@@ -207,6 +207,53 @@ Return ONLY valid JSON:
   return parsed;
 }
 
+const SheetAnalysisSchema = z.object({
+  qualitySummary: z.string(),
+  followUpDiscipline: z.string(),
+  topLeads: z.array(z.object({ name: z.string(), reason: z.string() })).max(5),
+  redFlags: z.array(z.string()).max(5),
+});
+
+export async function analyzeLeadSheet(args: {
+  headers: string[];
+  sampleRows: string[][];
+  counts: { total: number; called: number; interested: number; notInterested: number; followUp: number; unclear: number };
+}) {
+  const gateway = getGateway();
+  const prompt = `You are a sales manager at JMAC Sales reviewing a trainee's Lead Tracking Google Sheet.
+
+DETERMINISTIC COUNTS (already computed in code, you don't need to recount):
+- Total leads logged: ${args.counts.total}
+- Calls made (rows with notes): ${args.counts.called}
+- Interested: ${args.counts.interested}
+- Not interested: ${args.counts.notInterested}
+- Follow-up later: ${args.counts.followUp}
+- Unclear / blank status: ${args.counts.unclear}
+
+SHEET HEADERS: ${args.headers.join(" | ")}
+
+SAMPLE ROWS (up to 80):
+${args.sampleRows.map((r, i) => `${i + 1}. ${r.join(" | ")}`).join("\n")}
+
+Evaluate QUALITY of work, not quantity (counts are above). Look at:
+- Are the conversation notes/remarks specific (names, pain points, numbers, next steps) or generic ("not interested", "will call later")?
+- Is there follow-up discipline (dates mentioned, callbacks scheduled, statuses updated)?
+- Pick up to 3 prospects worth re-engaging based on the notes.
+- Flag concerning patterns (copy-pasted notes, all rows same status, missing phone/email, no follow-up dates).
+
+Return ONLY valid JSON (no markdown):
+{
+  "qualitySummary": "2-3 sentences on overall note quality",
+  "followUpDiscipline": "1-2 sentences on whether they're actually following up",
+  "topLeads": [{"name":"...", "reason":"..."}],
+  "redFlags": ["...", "..."]
+}`;
+
+  const { text } = await generateText({ model: gateway(REASONING_MODEL), prompt });
+  return SheetAnalysisSchema.parse(parseJson(text));
+}
+
+
 export async function summarizeText(content: string, instruction: string) {
   const gateway = getGateway();
   const { text } = await generateText({
