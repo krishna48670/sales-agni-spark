@@ -781,18 +781,16 @@ export const logLeadCall = createServerFn({ method: "POST" })
       .single();
     if (e1 || !drop) throw new Error("Drop not found");
     const now = new Date();
-    const delta = Math.round((now.getTime() - new Date(drop.dropped_at).getTime()) / 1000);
     const { error: e2 } = await supabase
       .from("lead_drops")
       .update({
         called_at: now.toISOString(),
-        delta_seconds: delta,
         outcome: data.outcome,
         notes: data.notes,
       })
       .eq("id", drop.id);
     if (e2) throw new Error(e2.message);
-    return { delta_seconds: delta, within_4_min: delta <= 240 };
+    return { ok: true };
   });
 
 export const listMyDrops = createServerFn({ method: "GET" })
@@ -806,18 +804,12 @@ export const listMyDrops = createServerFn({ method: "GET" })
       .order("dropped_at", { ascending: false })
       .limit(50);
     const drops = data ?? [];
-    const called = drops.filter((d) => d.delta_seconds !== null);
-    const within4 = called.filter((d) => (d.delta_seconds ?? 9999) <= 240).length;
+    const called = drops.filter((d) => d.called_at);
     return {
       drops,
       stats: {
         total: drops.length,
         called: called.length,
-        within_4_min: within4,
-        pct_within: called.length ? Math.round((within4 / called.length) * 100) : 0,
-        avg_delta: called.length
-          ? Math.round(called.reduce((s, d) => s + (d.delta_seconds ?? 0), 0) / called.length)
-          : 0,
       },
     };
   });
@@ -1217,13 +1209,11 @@ type ScorecardInput = {
 function computeScorecard(i: ScorecardInput) {
   /* ===== ACTION TAKER (50) — does the person actually DO the work? ===== */
 
-  // A1. Follow-up discipline (25) — % of leads called + bonus for <4min response
+  // A1. Follow-up discipline (25) — % of leads called (no timing penalty)
   const totalDrops = i.drops.length;
   const called = i.drops.filter((d) => d.called_at).length;
-  const fast = i.drops.filter((d) => (d.delta_seconds ?? 9999) <= 240).length;
   const callRate = totalDrops ? called / totalDrops : 0;
-  const fastRate = totalDrops ? fast / totalDrops : 0;
-  const followUp = Math.round(callRate * 17 + fastRate * 8);
+  const followUp = Math.round(callRate * 25);
 
   // A2. Effort & volume (15) — uploads + lead volume handled
   const uploadScore = Math.min(1, i.uploads.length / 10);
@@ -1278,7 +1268,7 @@ function computeScorecard(i: ScorecardInput) {
       coachability: { score: coachability, max: 50 },
     },
     breakdown: {
-      followUp: { score: followUp, max: 25, callRate: Math.round(callRate * 100), fastRate: Math.round(fastRate * 100), called, totalDrops },
+      followUp: { score: followUp, max: 25, callRate: Math.round(callRate * 100), called, totalDrops },
       effort: { score: effort, max: 15, uploads: i.uploads.length, drops: totalDrops },
       taskCompletion: { score: taskCompletion, max: 10, completedDays, totalDays: i.totalDaysInProgram },
       knowledge: { score: knowledge, max: 20, avgQuiz: Math.round(avgQuiz), quizzesTaken: graded.length },
@@ -1318,22 +1308,21 @@ export const adminLeaderboard = createServerFn({ method: "GET" })
     since.setHours(0, 0, 0, 0);
     const { data: drops } = await supabaseAdmin
       .from("lead_drops")
-      .select("user_id, delta_seconds, called_at")
+      .select("user_id, called_at")
       .gte("dropped_at", since.toISOString());
     const { data: profiles } = await supabaseAdmin.from("profiles").select("id, full_name, email");
-    const byUser = new Map<string, { called: number; within: number; total: number }>();
+    const byUser = new Map<string, { called: number; total: number }>();
     (drops ?? []).forEach((d) => {
-      const cur = byUser.get(d.user_id) ?? { called: 0, within: 0, total: 0 };
+      const cur = byUser.get(d.user_id) ?? { called: 0, total: 0 };
       cur.total += 1;
       if (d.called_at) cur.called += 1;
-      if ((d.delta_seconds ?? 9999) <= 240) cur.within += 1;
       byUser.set(d.user_id, cur);
     });
     const rows = (profiles ?? []).map((p) => ({
       ...p,
-      ...(byUser.get(p.id) ?? { called: 0, within: 0, total: 0 }),
+      ...(byUser.get(p.id) ?? { called: 0, total: 0 }),
     }));
-    rows.sort((a, b) => b.within - a.within || b.called - a.called);
+    rows.sort((a, b) => b.called - a.called || b.total - a.total);
     return { rows };
   });
 
@@ -1358,7 +1347,7 @@ export const adminListTraineesProgress = createServerFn({ method: "GET" })
       supabaseAdmin.from("day_progress").select("user_id, day_id, status, started_at, completed_at"),
       supabaseAdmin.from("quiz_attempts").select("user_id, ai_score"),
       supabaseAdmin.from("lead_assignments").select("assigned_user_id, status, sent_at"),
-      supabaseAdmin.from("lead_drops").select("user_id, delta_seconds, called_at"),
+      supabaseAdmin.from("lead_drops").select("user_id, called_at"),
       supabaseAdmin.from("pad_reports").select("user_id, report_date"),
       supabaseAdmin.from("self_reviews").select("user_id, submitted_at"),
       supabaseAdmin.from("uploads").select("user_id, created_at"),
@@ -1408,8 +1397,6 @@ export const adminListTraineesProgress = createServerFn({ method: "GET" })
 
       const userDrops = (drops ?? []).filter((d) => d.user_id === p.id);
       const called = userDrops.filter((d) => d.called_at).length;
-      const onTime = userDrops.filter((d) => (d.delta_seconds ?? 9999) <= 240).length;
-      const onTimePct = called ? Math.round((onTime / called) * 100) : 0;
 
       const userPads = (pads ?? []).filter((x) => x.user_id === p.id);
       const review = (reviews ?? []).find((r) => r.user_id === p.id);

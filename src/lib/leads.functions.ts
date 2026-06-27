@@ -511,21 +511,18 @@ export const logAssignmentCall = createServerFn({ method: "POST" })
     if (row.called_at) throw new Error("Already logged");
 
     const calledAt = new Date();
-    const baseline = new Date(row.sent_at ?? row.scheduled_send_at);
-    const delta = Math.max(0, Math.round((calledAt.getTime() - baseline.getTime()) / 1000));
 
     const { error } = await supabaseAdmin
       .from("lead_assignments")
       .update({
         called_at: calledAt.toISOString(),
-        delta_seconds: delta,
         call_connected: data.call_connected,
         outcome_notes: data.outcome_notes ?? "",
         outcome_updated_at: calledAt.toISOString(),
       })
       .eq("id", data.assignment_id);
     if (error) throw new Error(error.message);
-    return { ok: true, delta_seconds: delta, within_4_min: delta <= 240 };
+    return { ok: true };
   });
 
 

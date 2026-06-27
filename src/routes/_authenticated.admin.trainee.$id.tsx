@@ -73,7 +73,9 @@ function TraineeDetail() {
         {(drops ?? []).slice(0, 30).map((d: any) => (
           <Card key={d.id} className="flex justify-between p-3 text-sm">
             <span>{(d.lead_snapshot as any).lead_name} — {d.outcome ?? "uncalled"}</span>
-            <span className={`${(d.delta_seconds ?? 9999) <= 240 ? "text-gold" : "text-destructive"}`}>{d.delta_seconds ?? "—"}s</span>
+            <span className={d.called_at ? "text-gold" : "text-muted-foreground"}>
+              {d.called_at ? "Called" : "Not called"}
+            </span>
           </Card>
         ))}
       </Section>
