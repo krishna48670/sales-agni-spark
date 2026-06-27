@@ -286,6 +286,98 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function SheetAnalysisPanel({ userId }: { userId: string }) {
+  const analyze = useServerFn(adminAnalyzeLeadSheet);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await analyze({ data: { user_id: userId } });
+      setResult(r);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to analyze sheet");
+      toast.error(e?.message ?? "Failed to analyze sheet");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 rounded-lg border border-border/60 bg-background/40 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          AI reads the sheet and returns quantity + quality of work.
+        </p>
+        <Button size="sm" variant="outline" onClick={run} disabled={busy}>
+          {busy ? <Loader2 className="mr-1 size-3 animate-spin" /> : <Sparkles className="mr-1 size-3" />}
+          {result ? "Re-analyze" : "Analyze Sheet"}
+        </Button>
+      </div>
+
+      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+
+      {result && (
+        <div className="mt-3 space-y-3 text-sm">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat label="Total leads" value={result.counts.total} />
+            <Stat label="Calls made" value={result.counts.called} />
+            <Stat label="Interested" value={result.counts.interested} tone="gold" />
+            <Stat label="Not interested" value={result.counts.notInterested} />
+            <Stat label="Follow-up" value={result.counts.followUp} />
+            <Stat label="Unclear" value={result.counts.unclear} />
+            <Stat label="Missing phone" value={result.counts.missingPhone} tone={result.counts.missingPhone > 0 ? "warn" : undefined} />
+            <Stat label="Missing email" value={result.counts.missingEmail} tone={result.counts.missingEmail > 0 ? "warn" : undefined} />
+          </div>
+
+          <div>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">Quality of notes</p>
+            <p className="mt-1 text-sm">{result.ai.qualitySummary}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">Follow-up discipline</p>
+            <p className="mt-1 text-sm">{result.ai.followUpDiscipline}</p>
+          </div>
+
+          {result.ai.topLeads?.length > 0 && (
+            <div>
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Top leads to re-engage</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                {result.ai.topLeads.map((l: any, i: number) => (
+                  <li key={i}><strong>{l.name}</strong> — {l.reason}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {result.ai.redFlags?.length > 0 && (
+            <div>
+              <p className="text-xs uppercase tracking-wider text-destructive">Red flags</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-destructive">
+                {result.ai.redFlags.map((f: string, i: number) => <li key={i}>{f}</li>)}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: number; tone?: "gold" | "warn" }) {
+  const color = tone === "gold" ? "text-gold" : tone === "warn" ? "text-destructive" : "";
+  return (
+    <div className="rounded border border-border/40 bg-background/60 p-2">
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className={`display text-lg ${color}`}>{value}</p>
+    </div>
+  );
+}
+
+
 function Scorecard({ sc }: { sc: any }) {
   const b = sc.breakdown;
   const p = sc.pillars;
