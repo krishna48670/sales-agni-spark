@@ -1422,7 +1422,7 @@ export const adminListTraineesProgress = createServerFn({ method: "GET" })
         totalDays,
         dayGrid,
         quizzes: { count: quizCount, avgScore: quizAvg },
-        leads: { ...leads, onTimePct, called },
+        leads: { ...leads, called },
         pads: { filed: userPads.length, total: totalDays },
         selfReviewSubmitted: !!review?.submitted_at,
         lastActivityAt,
