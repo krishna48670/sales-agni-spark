@@ -1460,3 +1460,119 @@ export const adminListTraineesProgress = createServerFn({ method: "GET" })
 
     return { trainees, kpis };
   });
+
+/* ---------- Admin: analyze trainee Lead Tracking Sheet ---------- */
+export const adminAnalyzeLeadSheet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ user_id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("lead_sheet_url, full_name")
+      .eq("id", data.user_id)
+      .maybeSingle();
+
+    const url = profile?.lead_sheet_url ?? "";
+    const match = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    if (!match) {
+      throw new Error("Trainee has not submitted a valid Google Sheets URL.");
+    }
+    const spreadsheetId = match[1];
+
+    const lovableKey = process.env.LOVABLE_API_KEY;
+    const sheetsKey = process.env.GOOGLE_SHEETS_API_KEY;
+    if (!lovableKey || !sheetsKey) {
+      throw new Error("Sheets connector not configured on server.");
+    }
+
+    // Get first sheet name from spreadsheet metadata
+    const metaRes = await fetch(
+      `https://connector-gateway.lovable.dev/google_sheets/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`,
+      { headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": sheetsKey } },
+    );
+    if (!metaRes.ok) {
+      const body = await metaRes.text();
+      if (metaRes.status === 403 || metaRes.status === 404) {
+        throw new Error("Can't access this sheet. Ask the trainee to set sharing to 'Anyone with the link → Viewer'.");
+      }
+      throw new Error(`Sheets metadata failed (${metaRes.status}): ${body.slice(0, 200)}`);
+    }
+    const meta = (await metaRes.json()) as { sheets?: { properties?: { title?: string } }[] };
+    const sheetTitle = meta.sheets?.[0]?.properties?.title ?? "Sheet1";
+    const range = `${sheetTitle}!A1:Z2000`;
+
+    const valuesRes = await fetch(
+      `https://connector-gateway.lovable.dev/google_sheets/v4/spreadsheets/${spreadsheetId}/values/${range}`,
+      { headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": sheetsKey } },
+    );
+    if (!valuesRes.ok) {
+      const body = await valuesRes.text();
+      throw new Error(`Sheets read failed (${valuesRes.status}): ${body.slice(0, 200)}`);
+    }
+    const values = ((await valuesRes.json()) as { values?: string[][] }).values ?? [];
+    if (values.length === 0) {
+      throw new Error("Sheet is empty.");
+    }
+
+    const headers = (values[0] ?? []).map((h) => String(h ?? "").trim());
+    const rows = values.slice(1).filter((r) => r.some((c) => String(c ?? "").trim() !== ""));
+
+    const findCol = (...keywords: string[]) =>
+      headers.findIndex((h) => {
+        const lower = h.toLowerCase();
+        return keywords.some((k) => lower.includes(k));
+      });
+
+    const colName = findCol("name", "lead", "prospect");
+    const colPhone = findCol("phone", "mobile", "contact number");
+    const colEmail = findCol("email", "mail");
+    const colStatus = findCol("interest", "status", "outcome");
+    const colNotes = findCol("remark", "note", "conversation", "comment");
+
+    const isInterested = (v: string) => /^|interest/i.test(v) && /\binterested\b/i.test(v) && !/not\s*interested/i.test(v);
+    const isNotInterested = (v: string) => /not\s*interested/i.test(v) || /\bno\b/i.test(v) && /interest/i.test(v);
+    const isFollowUp = (v: string) => /follow\s*up|callback|later|maybe/i.test(v);
+
+    let interested = 0, notInterested = 0, followUp = 0, unclear = 0, called = 0, missingPhone = 0, missingEmail = 0;
+    for (const r of rows) {
+      const status = String(r[colStatus] ?? "").trim();
+      const notes = String(r[colNotes] ?? "").trim();
+      const phone = String(r[colPhone] ?? "").trim();
+      const email = String(r[colEmail] ?? "").trim();
+      if (notes.length > 0) called++;
+      if (!phone) missingPhone++;
+      if (!email) missingEmail++;
+
+      if (isNotInterested(status) || isNotInterested(notes)) notInterested++;
+      else if (isInterested(status) || /\binterested\b/i.test(notes)) interested++;
+      else if (isFollowUp(status) || isFollowUp(notes)) followUp++;
+      else unclear++;
+    }
+
+    const counts = { total: rows.length, called, interested, notInterested, followUp, unclear };
+
+    const sampleRows = rows.slice(0, 80).map((r) =>
+      [colName, colPhone, colEmail, colStatus, colNotes]
+        .filter((i) => i >= 0)
+        .map((i) => String(r[i] ?? "").slice(0, 200)),
+    );
+    const sampleHeaders = [colName, colPhone, colEmail, colStatus, colNotes]
+      .filter((i) => i >= 0)
+      .map((i) => headers[i]);
+
+    const { analyzeLeadSheet } = await import("./ai.server");
+    const ai = await analyzeLeadSheet({
+      headers: sampleHeaders,
+      sampleRows,
+      counts,
+    });
+
+    return {
+      sheetTitle,
+      counts: { ...counts, missingPhone, missingEmail },
+      headers,
+      ai,
+    };
+  });
