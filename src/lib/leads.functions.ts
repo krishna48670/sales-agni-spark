@@ -274,8 +274,34 @@ export const importLeads = createServerFn({ method: "POST" })
     for (const t of trainees) {
       trainingDays.set(t.id, await trainingDayForUser(t.id));
     }
+
+    // Seed each trainee's cursor from their LAST future-scheduled lead so newly
+    // uploaded leads queue AFTER the existing schedule instead of stacking on
+    // days that are already full. Falls back to a fresh cursor when the trainee
+    // has no future assignments.
+    const { data: tails } = await supabaseAdmin
+      .from("lead_assignments")
+      .select("assigned_user_id, scheduled_send_at")
+      .eq("status", "scheduled")
+      .is("sent_at", null)
+      .gt("scheduled_send_at", new Date().toISOString());
+    const lastByTrainee = new Map<string, Date>();
+    for (const row of tails ?? []) {
+      const cur = lastByTrainee.get((row as any).assigned_user_id);
+      const dt = new Date((row as any).scheduled_send_at);
+      if (!cur || dt > cur) lastByTrainee.set((row as any).assigned_user_id, dt);
+    }
+
     const pendingByTrainee = new Map<string, string[]>(); // trainee.id -> queued slot ISOs
     const cursorByTrainee = new Map<string, SlotCursor | undefined>();
+    // Prime cursors: start the day AFTER the trainee's last scheduled lead.
+    for (const t of trainees) {
+      const last = lastByTrainee.get(t.id);
+      if (!last) continue;
+      const istLast = new Date(last.getTime() + IST_OFFSET_MIN * 60_000);
+      const next = nextIstBusinessDay(istLast);
+      cursorByTrainee.set(t.id, { date: next, remainingToday: -1 });
+    }
     function nextSlotFor(traineeId: string): string {
       const q = pendingByTrainee.get(traineeId) ?? [];
       if (q.length === 0) {
@@ -288,6 +314,7 @@ export const importLeads = createServerFn({ method: "POST" })
       pendingByTrainee.set(traineeId, q);
       return slot;
     }
+
 
     const newCountByTrainee = new Map<string, number>();
     const assignments = insertedLeads.map((lead) => {
