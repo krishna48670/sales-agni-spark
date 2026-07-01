@@ -171,9 +171,28 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
     } finally { setBusy(false); }
   };
 
+  const downloadSample = () => {
+    const headers = ["date", "time", "name", "email", "mobile", "business", "industry", "turnover", "source", "notes"];
+    const rows = [
+      ["01/07/2026", "10:30", "Amit Sharma", "amit@acme.in", "9876543210", "Acme Traders", "Manufacturing", "5 Cr", "Website", "Wants LGS demo"],
+      ["01/07/2026", "11:15", "Priya Patel", "priya@bluetex.com", "9812345678", "BlueTex Exports", "Textiles", "12 Cr", "Referral", "Follow up next week"],
+      ["30/06/2026", "16:45", "Rahul Verma", "rahul@vermaco.in", "9900112233", "Verma & Co", "Retail", "3 Cr", "LinkedIn", ""],
+    ];
+    const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [headers, ...rows].map((r) => r.map(esc).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "sample-leads.csv"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Card className="space-y-3 p-5">
-      <h3 className="display text-lg">Upload CSV</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="display text-lg">Upload CSV</h3>
+        <Button variant="outline" size="sm" onClick={downloadSample}>Download sample CSV</Button>
+      </div>
       <p className="text-xs text-muted-foreground">
         Columns recognised (case-insensitive): <strong>date, time, name, email, mobile, industry, turnover</strong> — plus business, source, notes. Newest rows are imported first. Rows missing name or mobile are skipped.
       </p>
@@ -185,6 +204,7 @@ export function LeadUploadCsv({ onImported }: { onImported: () => void }) {
           className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-primary-foreground"
         />
       </Label>
+
       {fileName && (
         <div className="rounded-md border bg-muted/30 p-3 text-sm">
           <p className="font-medium">{fileName}</p>
