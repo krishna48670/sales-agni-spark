@@ -192,13 +192,28 @@ function AdminProgress() {
                     <div className="font-medium">{t.leads.called}</div>
                     <div className="text-muted-foreground">called</div>
                   </td>
+                  <td className="p-3 text-xs">
+                    {(() => {
+                      const dl = computeDeadline((t as any).program_started_at, (t as any).program_deadline_days);
+                      if (!dl.started) return <span className="text-muted-foreground">not started</span>;
+                      if (dl.overdue) return <span className="text-destructive font-medium">Overdue +{dl.overdueBy}d</span>;
+                      return (
+                        <>
+                          <div className={dl.daysLeft <= 3 ? "text-primary font-medium" : ""}>
+                            Day {Math.min(dl.dayNumber, dl.deadlineDays)}/{dl.deadlineDays}
+                          </div>
+                          <div className="text-muted-foreground">{dl.daysLeft}d left</div>
+                        </>
+                      );
+                    })()}
+                  </td>
                   <td className="p-3 text-xs">{t.pads.filed}/{t.pads.total}</td>
                   <td className="p-3 text-xs">{t.selfReviewSubmitted ? <span className="text-gold">✓</span> : "—"}</td>
                   <td className="p-3 text-xs text-muted-foreground">{fmtAgo(t.lastActivityAt)}</td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={10} className="p-6 text-center text-sm text-muted-foreground">No trainees match these filters.</td></tr>
+                <tr><td colSpan={11} className="p-6 text-center text-sm text-muted-foreground">No trainees match these filters.</td></tr>
               )}
             </tbody>
           </table>
