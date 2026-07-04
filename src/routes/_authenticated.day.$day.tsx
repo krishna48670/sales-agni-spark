@@ -97,7 +97,24 @@ function DayPage() {
         <ArrowLeft className="size-4" /> All days
       </Link>
       <header>
-        <p className="text-xs uppercase tracking-[0.25em] text-primary">Day {d.day_number}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-xs uppercase tracking-[0.25em] text-primary">Day {d.day_number}</p>
+          {dl.started && (
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                dl.overdue
+                  ? "border-destructive/50 bg-destructive/10 text-destructive"
+                  : dl.daysLeft <= 3
+                  ? "border-primary/50 bg-primary/10 text-primary"
+                  : "border-border bg-muted text-muted-foreground"
+              }`}
+            >
+              {dl.overdue
+                ? `Overdue +${dl.overdueBy}d`
+                : `Day ${Math.min(dl.dayNumber, dl.deadlineDays)}/${dl.deadlineDays} · ${dl.daysLeft}d left`}
+            </span>
+          )}
+        </div>
         <h1 className="display mt-1 text-3xl md:text-4xl">{d.title}</h1>
         {d.subtitle && <p className="mt-2 text-muted-foreground">{d.subtitle}</p>}
       </header>
