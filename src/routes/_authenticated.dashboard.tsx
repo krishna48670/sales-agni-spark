@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
-import { Lock, CheckCircle2, Flame, ArrowRight, AlertTriangle } from "lucide-react";
+import { Lock, CheckCircle2, Flame, ArrowRight, AlertTriangle, Clock } from "lucide-react";
 
 import { listDaysWithProgress, getMyBehavioralAgreement } from "@/lib/sap.functions";
 import { useMe } from "@/hooks/use-me";
 import { Card } from "@/components/ui/card";
+import { computeDeadline } from "@/lib/deadline";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Your 15-day trial · SAP" }] }),
