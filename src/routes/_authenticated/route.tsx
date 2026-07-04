@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/hooks/use-me";
 import { Button } from "@/components/ui/button";
 import { LeadDropBanner } from "@/components/sap/LeadDropBanner";
+import { WelcomeDeadlineModal } from "@/components/sap/WelcomeDeadlineModal";
 
 const SIGN_IN_ROUTE = "/login" as const;
 
