@@ -62,6 +62,56 @@ export const updateProfile = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/* ---------- program deadline (20-day soft clock) ---------- */
+export const ensureProgramStarted = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId } = context;
+    const { data: p } = await supabaseAdmin
+      .from("profiles")
+      .select("program_started_at")
+      .eq("id", userId)
+      .maybeSingle();
+    if (p?.program_started_at) return { ok: true, started_at: p.program_started_at };
+    const now = new Date().toISOString();
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ program_started_at: now })
+      .eq("id", userId)
+      .is("program_started_at", null);
+    if (error) throw new Error(error.message);
+    return { ok: true, started_at: now };
+  });
+
+export const markWelcomeSeen = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ welcome_seen_at: new Date().toISOString() })
+      .eq("id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const adminSetTraineeDeadlineDays = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      user_id: z.string().uuid(),
+      days: z.number().int().min(15).max(120),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ program_deadline_days: data.days })
+      .eq("id", data.user_id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 /* ---------- days + progress ---------- */
 export const listDaysWithProgress = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -1417,6 +1467,8 @@ export const adminListTraineesProgress = createServerFn({ method: "GET" })
         phone: p.phone,
         status: p.status,
         receives_leads: p.receives_leads,
+        program_started_at: (p as any).program_started_at ?? null,
+        program_deadline_days: (p as any).program_deadline_days ?? 20,
         currentDay,
         completedDays,
         totalDays,

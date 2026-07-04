@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
 import { adminListTraineesProgress } from "@/lib/sap.functions";
+import { computeDeadline } from "@/lib/deadline";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -135,6 +136,7 @@ function AdminProgress() {
                 <th className="p-3">Quizzes</th>
                 <th className="p-3">Leads (A/S/P/F)</th>
                 <th className="p-3">Called</th>
+                <th className="p-3">Deadline</th>
                 <th className="p-3">PAD</th>
                 <th className="p-3">Self review</th>
                 <th className="p-3">Last activity</th>
@@ -190,13 +192,28 @@ function AdminProgress() {
                     <div className="font-medium">{t.leads.called}</div>
                     <div className="text-muted-foreground">called</div>
                   </td>
+                  <td className="p-3 text-xs">
+                    {(() => {
+                      const dl = computeDeadline((t as any).program_started_at, (t as any).program_deadline_days);
+                      if (!dl.started) return <span className="text-muted-foreground">not started</span>;
+                      if (dl.overdue) return <span className="text-destructive font-medium">Overdue +{dl.overdueBy}d</span>;
+                      return (
+                        <>
+                          <div className={dl.daysLeft <= 3 ? "text-primary font-medium" : ""}>
+                            Day {Math.min(dl.dayNumber, dl.deadlineDays)}/{dl.deadlineDays}
+                          </div>
+                          <div className="text-muted-foreground">{dl.daysLeft}d left</div>
+                        </>
+                      );
+                    })()}
+                  </td>
                   <td className="p-3 text-xs">{t.pads.filed}/{t.pads.total}</td>
                   <td className="p-3 text-xs">{t.selfReviewSubmitted ? <span className="text-gold">✓</span> : "—"}</td>
                   <td className="p-3 text-xs text-muted-foreground">{fmtAgo(t.lastActivityAt)}</td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={10} className="p-6 text-center text-sm text-muted-foreground">No trainees match these filters.</td></tr>
+                <tr><td colSpan={11} className="p-6 text-center text-sm text-muted-foreground">No trainees match these filters.</td></tr>
               )}
             </tbody>
           </table>

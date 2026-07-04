@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -13,7 +14,9 @@ const ensureHttps = (url: string) => {
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, ExternalLink, PlayCircle } from "lucide-react";
 
-import { getDay, completeDay } from "@/lib/sap.functions";
+import { getDay, completeDay, ensureProgramStarted } from "@/lib/sap.functions";
+import { useMe } from "@/hooks/use-me";
+import { computeDeadline } from "@/lib/deadline";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { QuizRunner } from "@/components/sap/QuizRunner";
@@ -53,12 +56,25 @@ function DayPage() {
   const { day } = useParams({ from: "/_authenticated/day/$day" });
   const fetchDay = useServerFn(getDay);
   const complete = useServerFn(completeDay);
+  const ensureStart = useServerFn(ensureProgramStarted);
   const queryClient = useQueryClient();
+  const { data: me, refetch: refetchMe } = useMe();
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["day", day],
     queryFn: () => fetchDay({ data: { day_number: parseInt(day, 10) } }),
     retry: false,
   });
+
+  const profile = me?.profile as { program_started_at?: string | null; program_deadline_days?: number | null } | null;
+  const dl = computeDeadline(profile?.program_started_at, profile?.program_deadline_days);
+
+  const started = !!profile?.program_started_at;
+  const startFired = useRef(false);
+  useEffect(() => {
+    if (!me || started || startFired.current) return;
+    startFired.current = true;
+    ensureStart().then(() => refetchMe()).catch(() => { startFired.current = false; });
+  }, [me, started, ensureStart, refetchMe]);
 
   const markDone = async () => {
     if (!data) return;
@@ -81,7 +97,24 @@ function DayPage() {
         <ArrowLeft className="size-4" /> All days
       </Link>
       <header>
-        <p className="text-xs uppercase tracking-[0.25em] text-primary">Day {d.day_number}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-xs uppercase tracking-[0.25em] text-primary">Day {d.day_number}</p>
+          {dl.started && (
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                dl.overdue
+                  ? "border-destructive/50 bg-destructive/10 text-destructive"
+                  : dl.daysLeft <= 3
+                  ? "border-primary/50 bg-primary/10 text-primary"
+                  : "border-border bg-muted text-muted-foreground"
+              }`}
+            >
+              {dl.overdue
+                ? `Overdue +${dl.overdueBy}d`
+                : `Day ${Math.min(dl.dayNumber, dl.deadlineDays)}/${dl.deadlineDays} · ${dl.daysLeft}d left`}
+            </span>
+          )}
+        </div>
         <h1 className="display mt-1 text-3xl md:text-4xl">{d.title}</h1>
         {d.subtitle && <p className="mt-2 text-muted-foreground">{d.subtitle}</p>}
       </header>
