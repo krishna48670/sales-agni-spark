@@ -1467,6 +1467,8 @@ export const adminListTraineesProgress = createServerFn({ method: "GET" })
         phone: p.phone,
         status: p.status,
         receives_leads: p.receives_leads,
+        program_started_at: (p as any).program_started_at ?? null,
+        program_deadline_days: (p as any).program_deadline_days ?? 20,
         currentDay,
         completedDays,
         totalDays,
