@@ -136,6 +136,7 @@ function AdminProgress() {
                 <th className="p-3">Quizzes</th>
                 <th className="p-3">Leads (A/S/P/F)</th>
                 <th className="p-3">Called</th>
+                <th className="p-3">Deadline</th>
                 <th className="p-3">PAD</th>
                 <th className="p-3">Self review</th>
                 <th className="p-3">Last activity</th>
