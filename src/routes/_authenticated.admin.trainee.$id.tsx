@@ -1,13 +1,15 @@
 import { createFileRoute, useParams, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Download } from "lucide-react";
 
-import { adminGetTraineeDetail, adminGetUploadUrl, adminAnalyzeLeadSheet } from "@/lib/sap.functions";
+import { adminGetTraineeDetail, adminGetUploadUrl, adminAnalyzeLeadSheet, adminSetTraineeDeadlineDays } from "@/lib/sap.functions";
+import { computeDeadline } from "@/lib/deadline";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Sparkles, Loader2 } from "lucide-react";
 
 
