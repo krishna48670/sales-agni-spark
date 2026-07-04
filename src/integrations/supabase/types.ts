@@ -391,10 +391,13 @@ export type Database = {
           id: string
           lead_sheet_url: string | null
           phone: string | null
+          program_deadline_days: number
+          program_started_at: string | null
           receives_leads: boolean
           reporting_manager_id: string | null
           status: Database["public"]["Enums"]["account_status"]
           updated_at: string
+          welcome_seen_at: string | null
           working_hours_end: number
           working_hours_start: number
         }
@@ -405,10 +408,13 @@ export type Database = {
           id: string
           lead_sheet_url?: string | null
           phone?: string | null
+          program_deadline_days?: number
+          program_started_at?: string | null
           receives_leads?: boolean
           reporting_manager_id?: string | null
           status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string
+          welcome_seen_at?: string | null
           working_hours_end?: number
           working_hours_start?: number
         }
@@ -419,10 +425,13 @@ export type Database = {
           id?: string
           lead_sheet_url?: string | null
           phone?: string | null
+          program_deadline_days?: number
+          program_started_at?: string | null
           receives_leads?: boolean
           reporting_manager_id?: string | null
           status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string
+          welcome_seen_at?: string | null
           working_hours_end?: number
           working_hours_start?: number
         }
