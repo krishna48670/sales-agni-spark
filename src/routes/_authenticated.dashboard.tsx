@@ -35,6 +35,9 @@ function Dashboard() {
   );
   const missingAgreement = reachedDay15 && !agreementData?.agreement;
 
+  const profile = me?.profile as { program_started_at?: string | null; program_deadline_days?: number | null } | null;
+  const dl = computeDeadline(profile?.program_started_at, profile?.program_deadline_days);
+
   return (
     <div className="space-y-8">
       <header>
