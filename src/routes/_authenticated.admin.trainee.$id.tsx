@@ -292,6 +292,80 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function DeadlineCard({ userId, profile }: { userId: string; profile: any }) {
+  const set = useServerFn(adminSetTraineeDeadlineDays);
+  const qc = useQueryClient();
+  const current = profile?.program_deadline_days ?? 20;
+  const [days, setDays] = useState<number>(current);
+  const [saving, setSaving] = useState(false);
+  const dl = computeDeadline(profile?.program_started_at, current);
+
+  const save = async () => {
+    if (!Number.isFinite(days) || days < 15 || days > 120) {
+      toast.error("Deadline must be between 15 and 120 days.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await set({ data: { user_id: userId, days } });
+      toast.success(`Deadline set to ${days} days.`);
+      await qc.invalidateQueries({ queryKey: ["admin-trainee", userId] });
+      await qc.invalidateQueries({ queryKey: ["admin-progress"] });
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to update deadline");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="space-y-3 p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Program deadline</p>
+          {!dl.started ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Not started yet — clock begins when they open Day 1.
+            </p>
+          ) : dl.overdue ? (
+            <p className="display mt-1 text-2xl text-destructive">
+              Overdue by {dl.overdueBy} day{dl.overdueBy === 1 ? "" : "s"}
+            </p>
+          ) : (
+            <p className="display mt-1 text-2xl">
+              Day {Math.min(dl.dayNumber, dl.deadlineDays)}/{dl.deadlineDays} · {dl.daysLeft} left
+            </p>
+          )}
+          {dl.deadline && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Ends {dl.deadline.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+            </p>
+          )}
+        </div>
+        <div className="flex items-end gap-2">
+          <div>
+            <label className="mb-1 block text-[10px] uppercase tracking-wider text-muted-foreground">Total days (15–120)</label>
+            <Input
+              type="number"
+              min={15}
+              max={120}
+              value={days}
+              onChange={(e) => setDays(parseInt(e.target.value, 10))}
+              className="w-24"
+            />
+          </div>
+          <Button size="sm" onClick={save} disabled={saving || days === current}>
+            {saving ? "Saving…" : "Update"}
+          </Button>
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Trainees get 20 days by default (15-day program + 5 buffer). Bump this up to grant an extension.
+      </p>
+    </Card>
+  );
+}
+
 function SheetAnalysisPanel({ userId }: { userId: string }) {
   const analyze = useServerFn(adminAnalyzeLeadSheet);
   const [busy, setBusy] = useState(false);
