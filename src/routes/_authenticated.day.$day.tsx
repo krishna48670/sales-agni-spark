@@ -56,12 +56,25 @@ function DayPage() {
   const { day } = useParams({ from: "/_authenticated/day/$day" });
   const fetchDay = useServerFn(getDay);
   const complete = useServerFn(completeDay);
+  const ensureStart = useServerFn(ensureProgramStarted);
   const queryClient = useQueryClient();
+  const { data: me, refetch: refetchMe } = useMe();
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["day", day],
     queryFn: () => fetchDay({ data: { day_number: parseInt(day, 10) } }),
     retry: false,
   });
+
+  const profile = me?.profile as { program_started_at?: string | null; program_deadline_days?: number | null } | null;
+  const dl = computeDeadline(profile?.program_started_at, profile?.program_deadline_days);
+
+  const started = !!profile?.program_started_at;
+  const startFired = useRef(false);
+  useEffect(() => {
+    if (!me || started || startFired.current) return;
+    startFired.current = true;
+    ensureStart().then(() => refetchMe()).catch(() => { startFired.current = false; });
+  }, [me, started, ensureStart, refetchMe]);
 
   const markDone = async () => {
     if (!data) return;
