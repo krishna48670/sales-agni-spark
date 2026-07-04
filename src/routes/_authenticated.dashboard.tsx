@@ -55,6 +55,8 @@ function Dashboard() {
         </div>
       </header>
 
+      <DeadlineBanner dl={dl} />
+
       {missingLeadSheet && (
         <Card className="flex items-start gap-3 border-destructive/50 bg-destructive/5 p-4">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
