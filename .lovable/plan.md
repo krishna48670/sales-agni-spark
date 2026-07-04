@@ -1,53 +1,60 @@
-## Remove the 4-minute lead-call clock + rework grading
+## Add a 20-day deadline to the 15-day program
 
-### Part 1 — Remove the 4-minute system everywhere
+Trainees get **20 calendar days** from the moment they first open Day 1 to finish everything. Deadline is soft — after Day 20 the app shows "Overdue" but they can still submit. Admin can grant extra days per trainee.
 
-The "log call within 4 min" mechanic is currently woven through UI copy, lead logging, leaderboard, admin views, and the final scorecard. I'll strip it out without dropping the DB columns (so historical rows stay intact — they just stop being used or shown).
+### Schema (one migration)
 
-**UI copy / displays**
-- `src/routes/index.tsx` — remove "4-minute clock" line and the "4-minute lead clock" feature card; replace with a neutral "Random lead drops" line.
-- `src/routes/_authenticated.leads.tsx` — remove the "Call within 4 minutes…" banner, the "Within 4 min %" and "Avg response" stat tiles, the `fast`/`within` math, the success/warning toast comparing to 240s, and the per-row green/red `delta_seconds` badge. Keep the simple "Log call" action that just timestamps `called_at` (no judgment), or replace with a plain "Mark called" toggle. History table keeps showing whether it was called or not — no timing colour.
-- `src/routes/_authenticated.admin.trainee.$id.tsx` — drop the gold/destructive `delta_seconds <= 240` colouring; show just "called" / "not called".
-- `src/routes/_authenticated.admin.leaderboard.tsx` — change subtitle from "ranked by within-4-min responses" to "ranked by leads called" and rank by `called` count only. (Or, if you'd rather kill the leaderboard route entirely, say so and I'll remove it + the admin tab.)
+Add to `public.profiles`:
+- `program_started_at timestamptz NULL` — set the first time the trainee opens any Day page.
+- `program_deadline_days int NOT NULL DEFAULT 20` — per-trainee override so admin can extend.
+- `welcome_seen_at timestamptz NULL` — so the "you have 20 days" popup shows exactly once.
 
-**Server logic**
-- `src/lib/leads.functions.ts` (`logAssignmentCall`) — keep writing `called_at`, stop computing/returning `within_4_min`; still write `delta_seconds` quietly OR stop writing it (your call — default: stop).
-- `src/lib/sap.functions.ts` — same in the parallel `logCall`/leaderboard/admin aggregations: stop computing `within4` / `pct_within` / `fastRate`, stop returning those fields.
+No new tables. Existing trainees stay `program_started_at = NULL` until they next open a Day; if you'd rather backdate them, I'll seed from their earliest `day_progress.updated_at` in the same migration — say the word.
 
-**DB**
-- No migration needed. `lead_assignments.called_at`, `delta_seconds`, and `lead_drops.delta_seconds` stay as nullable columns for historical data; new rows just leave `delta_seconds` null.
+### Server (`src/lib/sap.functions.ts`)
 
-### Part 2 — Current grading basis (so you can change it)
+- New `ensureProgramStarted()` server fn — idempotent, stamps `program_started_at = now()` if null. Called from `_authenticated.day.$day.tsx` on mount.
+- New `markWelcomeSeen()` server fn — stamps `welcome_seen_at`.
+- New `setTraineeDeadlineDays({ user_id, days })` admin server fn — validates admin, updates `program_deadline_days` (min 15, max 60).
+- Extend `getMe` (or the profile projection `useMe` reads) to include `program_started_at`, `program_deadline_days`, `welcome_seen_at`.
+- Extend admin trainee list/detail queries to include the same fields + a computed `days_remaining` / `is_overdue`.
 
-Final score lives in `computeScorecard` (`src/lib/sap.functions.ts` ~L1217). It's 100 points split 50/50 across two pillars:
+### Shared helper (`src/lib/deadline.ts`)
 
-**Action Taker — 50 pts**
-| Component | Max | Current formula |
-|---|---|---|
-| Follow-up discipline | 25 | `callRate × 17 + fastRate × 8` — **`fastRate` is the <4-min %, which is why scores are low** |
-| Effort & volume | 15 | uploads (capped at 10) × 8 + lead drops handled (capped at 30) × 7 |
-| Task completion | 10 | `completedDays / totalDaysInProgram × 10` |
+Pure client util:
+```
+computeDeadline(started_at, deadline_days) → { deadline: Date, dayNumber: number, daysLeft: number, overdue: boolean }
+```
+`dayNumber` = calendar days since start + 1 (capped display: "Day X of 20").
 
-**Coachability — 50 pts**
-| Component | Max | Current formula |
-|---|---|---|
-| Quiz performance | 20 | avg `ai_score` across quizzes scaled to 20 |
-| Practice quality | 15 | avg `ai_score` across uploads (script/call recordings) scaled to 15 |
-| Daily reflection (PAD) | 10 | PADs filed / total days × 10 |
-| Self-awareness | 5 | 5 pts iff final self-review submitted |
+### UI
 
-Verdict bands from total:
-- ≥75 (and both pillars ≥30) → **trainable**
-- ≥60 (action ≥25) → **promising**
-- ≥40 → **needs_more_time**
-- else → **not_a_fit**
+**1. Welcome modal** (`src/components/sap/WelcomeDeadlineModal.tsx`, mounted in `_authenticated/route.tsx` layout)
+- Shows once when `me.isApproved && !welcome_seen_at`.
+- Copy: "You have **20 days** to complete this 15-day program. The extra 5 days cover holidays and buffer. Your clock starts the moment you open Day 1."
+- Single "Got it, let's start" button → calls `markWelcomeSeen()`.
 
-### Default fix I'll apply to grading when 4-min is removed
+**2. Trainee dashboard banner** (`src/routes/_authenticated.dashboard.tsx`)
+- New card above the day grid, only if `program_started_at` is set:
+  - On track: "Day X of 20 · N days left to finish" + progress bar (days elapsed / 20).
+  - Overdue: destructive variant "Overdue by N days — please wrap up remaining tasks."
+- If not started yet: neutral "Your 20-day clock starts when you open Day 1."
 
-In Follow-up discipline I'll drop the `fastRate × 8` term and make the 25 pts come from `callRate` alone (`callRate × 25`). Nothing else in the scorecard touches the 4-min clock, so that single change restores fairness.
+**3. Day page header** (`src/routes/_authenticated.day.$day.tsx`)
+- Small pill next to the day title: `Day X/20 · N left` (or `Overdue +N`).
+- On mount, fire `ensureProgramStarted()` once (only if `program_started_at` is null).
 
-### Questions before I build
+**4. Admin trainee list** (`src/routes/_authenticated.admin.progress.tsx` and/or `admin.by-day.index.tsx`)
+- New column: **Deadline** — shows `Day X/20`, or `Overdue +N` in destructive text, or `—` if not started.
 
-1. **Leaderboard:** keep it (ranked by leads called) or remove the route + admin tab entirely?
-2. **`delta_seconds` going forward:** stop writing it (default) or keep storing it silently for future use?
-3. **Grading tweak right now:** apply the default fix above (Follow-up = `callRate × 25`), or do you want to redesign the rubric in this same change? If redesign — tell me which buckets/weights you want and I'll fold it in.
+**5. Admin trainee detail** (`src/routes/_authenticated.admin.trainee.$id.tsx`)
+- New block near the header: "Deadline: DD MMM · N days left" + input `Extend by [n] days` button (calls `setTraineeDeadlineDays` with `current + n`).
+
+### Notes
+- No hard lock — nothing in the submit/upload/quiz paths gates on overdue. Only display.
+- Timezone: compute in IST (already the app-wide convention) using date-only math so "Day X" is stable regardless of hour.
+- Nothing else changes: grading, lead drops, quizzes, agreements all stay as-is.
+
+### Open items (default if you don't reply)
+- Backfill existing trainees' `program_started_at` from their earliest activity? **Default: no** — clock starts on their next Day open.
+- Extension increment in admin UI? **Default: free-form number input, +1 to +30**.
