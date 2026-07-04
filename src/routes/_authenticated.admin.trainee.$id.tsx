@@ -62,6 +62,8 @@ function TraineeDetail() {
         </p>
       </Card>
 
+      <DeadlineCard userId={id} profile={profile} />
+
       {scorecard && <Scorecard sc={scorecard} />}
 
       <DayProgressSection
