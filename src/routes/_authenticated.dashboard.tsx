@@ -131,3 +131,58 @@ function Dashboard() {
     </div>
   );
 }
+
+function DeadlineBanner({ dl }: { dl: ReturnType<typeof computeDeadline> }) {
+  if (!dl.started) {
+    return (
+      <Card className="flex items-start gap-3 border-border bg-muted/30 p-4">
+        <Clock className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+        <div className="flex-1">
+          <p className="text-sm font-semibold">Your {dl.deadlineDays}-day clock hasn't started</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            It starts the moment you open Day 1. You'll have {dl.deadlineDays} calendar days to finish the 15-day program.
+          </p>
+        </div>
+      </Card>
+    );
+  }
+  if (dl.overdue) {
+    return (
+      <Card className="flex items-start gap-3 border-destructive/50 bg-destructive/5 p-4">
+        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
+        <div className="flex-1">
+          <p className="text-sm font-semibold text-destructive">
+            Overdue by {dl.overdueBy} day{dl.overdueBy === 1 ? "" : "s"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Your {dl.deadlineDays}-day window closed. Please wrap up remaining tasks — talk to your admin if you need an extension.
+          </p>
+        </div>
+      </Card>
+    );
+  }
+  const capped = Math.min(Math.max(dl.dayNumber, 1), dl.deadlineDays);
+  const pct = Math.min(100, (capped / dl.deadlineDays) * 100);
+  const urgent = dl.daysLeft <= 3;
+  return (
+    <Card className={`flex items-start gap-3 p-4 ${urgent ? "border-primary/50 bg-primary/5" : "border-border"}`}>
+      <Clock className={`mt-0.5 size-5 shrink-0 ${urgent ? "text-primary" : "text-muted-foreground"}`} />
+      <div className="flex-1">
+        <p className="text-sm font-semibold">
+          Day {capped} of {dl.deadlineDays} · {dl.daysLeft} day{dl.daysLeft === 1 ? "" : "s"} left to finish
+        </p>
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className={`h-full transition-all ${urgent ? "bg-primary" : "bg-foreground/60"}`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        {dl.deadline && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Deadline: {dl.deadline.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+}
