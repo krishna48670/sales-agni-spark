@@ -14,7 +14,9 @@ const ensureHttps = (url: string) => {
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, ExternalLink, PlayCircle } from "lucide-react";
 
-import { getDay, completeDay } from "@/lib/sap.functions";
+import { getDay, completeDay, ensureProgramStarted } from "@/lib/sap.functions";
+import { useMe } from "@/hooks/use-me";
+import { computeDeadline } from "@/lib/deadline";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { QuizRunner } from "@/components/sap/QuizRunner";
