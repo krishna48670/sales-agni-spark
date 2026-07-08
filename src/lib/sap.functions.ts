@@ -371,6 +371,7 @@ const QuizKind = z.enum([
   "objection_sip",
   "objection_lgs",
   "objection_ppm",
+  "roles",
 ]);
 
 function quizSize(kind: string) {
