@@ -622,6 +622,111 @@ export const submitQuiz = createServerFn({ method: "POST" })
     return { score: overallScore, summary, perAnswer };
   });
 
+/* ---------- one-at-a-time objection grading ---------- */
+const OBJECTION_KINDS = new Set(["objection_sip", "objection_lgs", "objection_ppm", "objection"]);
+
+export const gradeObjectionOne = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      attempt_id: z.string().uuid(),
+      question_id: z.string(),
+      answer: z.string(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: attempt, error: e1 } = await supabase
+      .from("quiz_attempts")
+      .select("*")
+      .eq("id", data.attempt_id)
+      .eq("user_id", userId)
+      .single();
+    if (e1 || !attempt) throw new Error("Attempt not found");
+    if (attempt.status !== "in_progress") throw new Error("Attempt already graded");
+    if (!OBJECTION_KINDS.has(attempt.kind)) throw new Error("Not an objection attempt");
+
+    const storedQs = (attempt.questions as unknown as RubricItem[]) ?? [];
+    const item = storedQs.find((q) => String(q.id) === data.question_id);
+    if (!item) throw new Error("Question not found");
+
+    // Prevent duplicate scoring of the same question.
+    const existingFeedback = Array.isArray(attempt.ai_feedback)
+      ? (attempt.ai_feedback as Array<{ id: string; score: number; feedback: string }>)
+      : [];
+    if (existingFeedback.some((f) => f.id === data.question_id)) {
+      const f = existingFeedback.find((x) => x.id === data.question_id)!;
+      return { score: f.score, feedback: f.feedback };
+    }
+
+    const grade = await gradeObjectionRubric({
+      kind: attempt.kind,
+      items: [item],
+      answers: [{ id: data.question_id, a: data.answer }],
+      productFacts: quizContext(attempt.kind),
+    });
+    const one = grade.perAnswer[0];
+
+    const existingAnswers = Array.isArray(attempt.answers)
+      ? (attempt.answers as Array<{ id: string; a: string }>)
+      : [];
+    const nextAnswers = [
+      ...existingAnswers.filter((a) => a.id !== data.question_id),
+      { id: data.question_id, a: data.answer },
+    ];
+    const nextFeedback = [...existingFeedback, one];
+
+    const { error: e2 } = await supabase
+      .from("quiz_attempts")
+      .update({ answers: nextAnswers, ai_feedback: nextFeedback })
+      .eq("id", attempt.id);
+    if (e2) throw new Error(e2.message);
+
+    return { score: one.score, feedback: one.feedback };
+  });
+
+export const finalizeObjectionAttempt = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ attempt_id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: attempt, error: e1 } = await supabase
+      .from("quiz_attempts")
+      .select("*")
+      .eq("id", data.attempt_id)
+      .eq("user_id", userId)
+      .single();
+    if (e1 || !attempt) throw new Error("Attempt not found");
+    if (!OBJECTION_KINDS.has(attempt.kind)) throw new Error("Not an objection attempt");
+
+    const storedQs = (attempt.questions as unknown as RubricItem[]) ?? [];
+    const perAnswer = Array.isArray(attempt.ai_feedback)
+      ? (attempt.ai_feedback as Array<{ id: string; score: number; feedback: string }>)
+      : [];
+    if (perAnswer.length < storedQs.length) {
+      throw new Error(`Answer all ${storedQs.length} objections before finishing.`);
+    }
+    const overallScore = perAnswer.length
+      ? Math.round(perAnswer.reduce((s, p) => s + (p.score || 0), 0) / perAnswer.length)
+      : 0;
+    const passed = perAnswer.filter((p) => p.score >= 70).length;
+    const summary = `Overall ${overallScore}/100 across ${perAnswer.length} objections — ${passed} at or above the 70 pass bar. Review the coaching notes and re-run any objection where you scored under 70.`;
+
+    if (attempt.status !== "graded") {
+      const { error: e2 } = await supabase
+        .from("quiz_attempts")
+        .update({
+          ai_score: overallScore,
+          ai_summary: summary,
+          status: "graded",
+          graded_at: new Date().toISOString(),
+        })
+        .eq("id", attempt.id);
+      if (e2) throw new Error(e2.message);
+    }
+    return { score: overallScore, summary, perAnswer };
+  });
+
 /* ---------- NYC research ---------- */
 export const listProspects = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
