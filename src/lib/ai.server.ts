@@ -100,11 +100,12 @@ export async function gradeObjectionRubric(args: {
 PRODUCT FACTS (ground truth — only this is true):
 ${args.productFacts}
 
-For each objection below, score the trainee's free-form response 0–100 using this rubric:
-- Start from how many MUST-HIT points are covered (weight ~70). Each missed must-hit is a meaningful deduction.
-- Add credit for BONUS points covered (weight ~20).
-- Subtract heavily for any RED FLAGS present (≈ −20 to −30 each).
-Score 0 for empty, nonsense, or off-topic answers. Be strict but fair — this is sales, real conversations.
+For each objection below, score the trainee's free-form response 0–100 using this rubric. Grade LENIENTLY — these are new salespeople and we want to encourage them, not punish them. Reward intent and directional correctness, not perfect wording.
+- Start from how many MUST-HIT points are covered (weight ~70). Partial coverage / paraphrased ideas count as a hit. Only deduct meaningfully when a must-hit point is completely absent.
+- Add generous credit for BONUS points covered (weight ~20). Any reasonable attempt at a bonus point earns credit.
+- Only flag RED FLAGS when the answer clearly contains that harmful behavior (≈ −10 to −15 each, not more). Do NOT invent red flags from tone or phrasing.
+- Baseline: any on-topic answer that addresses the objection and shows sales awareness starts at ~75. Answers that hit most must-hits should land 85–95. Reserve sub-50 scores for empty, off-topic, or clearly harmful responses.
+Score 0 only for empty, nonsense, or completely off-topic answers.
 
 Objections and answers:
 ${args.items
