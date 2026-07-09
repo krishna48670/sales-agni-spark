@@ -1,60 +1,32 @@
-## Add a 20-day deadline to the 15-day program
+## Day 12 / 13 / 14 — one question at a time (objection handling)
 
-Trainees get **20 calendar days** from the moment they first open Day 1 to finish everything. Deadline is soft — after Day 20 the app shows "Overdue" but they can still submit. Admin can grant extra days per trainee.
+Applies to the three objection quizzes: `objection_sip` (Day 12), `objection_lgs` (Day 13), `objection_ppm` (Day 14). All other days (KB, focused, roles, etc.) keep the current all-at-once flow untouched.
 
-### Schema (one migration)
-
-Add to `public.profiles`:
-- `program_started_at timestamptz NULL` — set the first time the trainee opens any Day page.
-- `program_deadline_days int NOT NULL DEFAULT 20` — per-trainee override so admin can extend.
-- `welcome_seen_at timestamptz NULL` — so the "you have 20 days" popup shows exactly once.
-
-No new tables. Existing trainees stay `program_started_at = NULL` until they next open a Day; if you'd rather backdate them, I'll seed from their earliest `day_progress.updated_at` in the same migration — say the word.
+### UX
+- Show only **one objection at a time** in `QuizRunner` (no MCQ options — free-text only, which is already the case for objection kinds).
+- Trainee types the answer → clicks **"Submit answer"** → answer is graded immediately and score + coaching feedback appears in place for that single question.
+- After they read the feedback, a **"Next objection"** button reveals question 2 of 10. Previous questions stay visible above (locked, with their score) so they can scroll back.
+- After Q10 is submitted, the runner calls a **finalize** step that computes the overall average from the per-question scores already stored on the attempt and shows the final score card (same "Score X/100" card that exists today, plus the two-sentence AI summary).
+- Admin view is unchanged — admin still sees only the final `ai_score` on the attempt, which is what they cared about.
 
 ### Server (`src/lib/sap.functions.ts`)
+- New `gradeObjectionOne` server fn: `{ attempt_id, question_id, answer }` → validates the attempt belongs to the user and is `in_progress` and is one of the three objection kinds, calls `gradeObjectionRubric` with a single-item array, appends the result to `attempt.ai_feedback` (array), stores the answer inside `attempt.answers` (jsonb), and returns `{ score, feedback }`.
+- New `finalizeObjectionAttempt` server fn: `{ attempt_id }` → asserts all 10 questions have per-answer entries, computes `overallScore = round(avg(scores))`, generates a short summary (either from stored coaching lines concatenated, or a lightweight AI summarize call), writes `status = 'graded'`, `ai_score`, `ai_summary`, and returns the final payload matching what `submitQuiz` returns today.
+- `submitQuiz` stays as-is for the other quiz kinds. No DB migration needed — reuses existing `quiz_attempts` jsonb columns (`ai_feedback`, `answers`).
 
-- New `ensureProgramStarted()` server fn — idempotent, stamps `program_started_at = now()` if null. Called from `_authenticated.day.$day.tsx` on mount.
-- New `markWelcomeSeen()` server fn — stamps `welcome_seen_at`.
-- New `setTraineeDeadlineDays({ user_id, days })` admin server fn — validates admin, updates `program_deadline_days` (min 15, max 60).
-- Extend `getMe` (or the profile projection `useMe` reads) to include `program_started_at`, `program_deadline_days`, `welcome_seen_at`.
-- Extend admin trainee list/detail queries to include the same fields + a computed `days_remaining` / `is_overdue`.
+### Client (`src/components/sap/QuizRunner.tsx`)
+- Detect sequential mode when `kind` starts with `objection_`.
+- Track `currentIndex`, `perAnswerResults` (populated from server responses), `finalizing`.
+- Buttons per state: **Submit answer** (grades one), **Next objection** (index++), **Finish & see total** (after last question → calls `finalizeObjectionAttempt`).
+- Focus guard behaviour unchanged for these days (still on).
 
-### Shared helper (`src/lib/deadline.ts`)
+## Day 10 — remove focus / tab-switch restriction
 
-Pure client util:
-```
-computeDeadline(started_at, deadline_days) → { deadline: Date, dayNumber: number, daysLeft: number, overdue: boolean }
-```
-`dayNumber` = calendar days since start + 1 (capped display: "Day X of 20").
+The `disableFocusGuard` flag is already passed for Day 10, so the blur listener is off. What's still misleading is the on-screen rules card telling them "no tab switching, sit straight, this is your test".
 
-### UI
+- Extend `QuizRulesCard` (`src/components/sap/QuizRules.tsx`) to accept a `mode: "strict" | "open"` prop (default `strict` = today's copy).
+- On Day 10, render `QuizRunner` with a new `rulesMode="open"` prop that swaps the card for a short note: *"For this exercise you're expected to use ChatGPT / a custom GPT — open a new tab, pull the answers, and paste them here. No focus tracking on this quiz."*
+- Also update the Day 10 markdown reminder line ("no tab switching, no internet, no AI assistance") if it appears in the Day 10 body — via a small data migration updating `days.body_md` for `day_number = 10`.
 
-**1. Welcome modal** (`src/components/sap/WelcomeDeadlineModal.tsx`, mounted in `_authenticated/route.tsx` layout)
-- Shows once when `me.isApproved && !welcome_seen_at`.
-- Copy: "You have **20 days** to complete this 15-day program. The extra 5 days cover holidays and buffer. Your clock starts the moment you open Day 1."
-- Single "Got it, let's start" button → calls `markWelcomeSeen()`.
-
-**2. Trainee dashboard banner** (`src/routes/_authenticated.dashboard.tsx`)
-- New card above the day grid, only if `program_started_at` is set:
-  - On track: "Day X of 20 · N days left to finish" + progress bar (days elapsed / 20).
-  - Overdue: destructive variant "Overdue by N days — please wrap up remaining tasks."
-- If not started yet: neutral "Your 20-day clock starts when you open Day 1."
-
-**3. Day page header** (`src/routes/_authenticated.day.$day.tsx`)
-- Small pill next to the day title: `Day X/20 · N left` (or `Overdue +N`).
-- On mount, fire `ensureProgramStarted()` once (only if `program_started_at` is null).
-
-**4. Admin trainee list** (`src/routes/_authenticated.admin.progress.tsx` and/or `admin.by-day.index.tsx`)
-- New column: **Deadline** — shows `Day X/20`, or `Overdue +N` in destructive text, or `—` if not started.
-
-**5. Admin trainee detail** (`src/routes/_authenticated.admin.trainee.$id.tsx`)
-- New block near the header: "Deadline: DD MMM · N days left" + input `Extend by [n] days` button (calls `setTraineeDeadlineDays` with `current + n`).
-
-### Notes
-- No hard lock — nothing in the submit/upload/quiz paths gates on overdue. Only display.
-- Timezone: compute in IST (already the app-wide convention) using date-only math so "Day X" is stable regardless of hour.
-- Nothing else changes: grading, lead drops, quizzes, agreements all stay as-is.
-
-### Open items (default if you don't reply)
-- Backfill existing trainees' `program_started_at` from their earliest activity? **Default: no** — clock starts on their next Day open.
-- Extension increment in admin UI? **Default: free-form number input, +1 to +30**.
+## Out of scope
+- No changes to grading rubric weights, quiz bank content, admin dashboards, deadline system, or any non-objection quiz.

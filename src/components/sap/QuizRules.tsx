@@ -5,7 +5,25 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 
 /* Pre-quiz rules — show before they start any quiz. */
-export function QuizRulesCard() {
+export function QuizRulesCard({ mode = "strict" }: { mode?: "strict" | "open" } = {}) {
+  if (mode === "open") {
+    return (
+      <Card className="border-primary/40 bg-primary/5 p-5">
+        <div className="flex items-start gap-3">
+          <ShieldAlert className="mt-0.5 size-5 text-primary" />
+          <div className="space-y-2 text-sm">
+            <p className="font-semibold text-foreground">Open-book exercise</p>
+            <ul className="list-inside list-disc space-y-1 text-muted-foreground">
+              <li>You're expected to use ChatGPT / a custom GPT for this one.</li>
+              <li>Open a new tab, pull the answers, then paste them here.</li>
+              <li>No focus tracking on this quiz — tab switching is allowed.</li>
+              <li>The AI grader still scores your answers — make them prospect-specific.</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card className="border-amber-500/40 bg-amber-500/5 p-5">
       <div className="flex items-start gap-3">
