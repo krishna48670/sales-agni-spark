@@ -501,7 +501,7 @@ export const startQuiz = createServerFn({ method: "POST" })
     const bankQs = buildBankQuestions(data.kind);
     const rubricQs = bankQs ? null : buildRubricQuestions(data.kind);
     const questions = bankQs ?? rubricQs ?? (await generateQuiz({
-      kind: data.kind as Exclude<typeof data.kind, "focused" | "roles">,
+      kind: data.kind as Exclude<typeof data.kind, "focused" | "roles" | "office_politics">,
       numQuestions: quizSize(data.kind),
       context: quizContext(data.kind),
     }));
