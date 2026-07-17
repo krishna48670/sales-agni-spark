@@ -694,6 +694,7 @@ export type Database = {
         | "objection_ppm"
         | "focused"
         | "roles"
+        | "office_politics"
       upload_kind:
         | "script_10sec"
         | "call_recording"
@@ -842,6 +843,7 @@ export const Constants = {
         "objection_ppm",
         "focused",
         "roles",
+        "office_politics",
       ],
       upload_kind: [
         "script_10sec",
