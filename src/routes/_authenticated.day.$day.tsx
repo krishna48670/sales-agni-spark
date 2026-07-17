@@ -45,6 +45,7 @@ const QUIZ_LABELS: Record<string, string> = {
   objection_lgs: "Objection Handling — Lead Generation Services",
   objection_ppm: "Objection Handling — Profit Pro Max",
   roles: "Four Sales Roles",
+  office_politics: "Office Politics & Workplace",
 };
 const quizKindLabel = (k: string) => QUIZ_LABELS[k] ?? k;
 
@@ -267,6 +268,10 @@ function DayPage() {
             ))}
           </div>
           <BehavioralAgreement />
+          <div className="pt-2">
+            <h3 className="display mb-3 text-xl">Quiz · Office Politics &amp; Workplace</h3>
+            <QuizRunner kind="office_politics" dayId={d.id} />
+          </div>
         </section>
       )}
 
