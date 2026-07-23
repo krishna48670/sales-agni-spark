@@ -24,6 +24,7 @@ import { Route as AuthenticatedAdminProgressRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminLeadsRouteImport } from './routes/_authenticated.admin.leads'
 import { Route as AuthenticatedAdminLeaderboardRouteImport } from './routes/_authenticated.admin.leaderboard'
 import { Route as AuthenticatedAdminByDayIndexRouteImport } from './routes/_authenticated.admin.by-day.index'
+import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
 import { Route as ApiPublicHooksDispatchLeadEmailsRouteImport } from './routes/api/public/hooks/dispatch-lead-emails'
 import { Route as AuthenticatedAdminTraineeIdRouteImport } from './routes/_authenticated.admin.trainee.$id'
 import { Route as AuthenticatedAdminByDayDayRouteImport } from './routes/_authenticated.admin.by-day.$day'
@@ -105,6 +106,12 @@ const AuthenticatedAdminByDayIndexRoute =
     path: '/by-day/',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const LovableEmailQueueProcessRoute =
+  LovableEmailQueueProcessRouteImport.update({
+    id: '/lovable/email/queue/process',
+    path: '/lovable/email/queue/process',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksDispatchLeadEmailsRoute =
   ApiPublicHooksDispatchLeadEmailsRouteImport.update({
     id: '/api/public/hooks/dispatch-lead-emails',
@@ -141,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/admin/by-day/$day': typeof AuthenticatedAdminByDayDayRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
   '/api/public/hooks/dispatch-lead-emails': typeof ApiPublicHooksDispatchLeadEmailsRoute
+  '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/admin/by-day/': typeof AuthenticatedAdminByDayIndexRoute
 }
 export interface FileRoutesByTo {
@@ -159,6 +167,7 @@ export interface FileRoutesByTo {
   '/admin/by-day/$day': typeof AuthenticatedAdminByDayDayRoute
   '/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
   '/api/public/hooks/dispatch-lead-emails': typeof ApiPublicHooksDispatchLeadEmailsRoute
+  '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/admin/by-day': typeof AuthenticatedAdminByDayIndexRoute
 }
 export interface FileRoutesById {
@@ -180,6 +189,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/by-day/$day': typeof AuthenticatedAdminByDayDayRoute
   '/_authenticated/admin/trainee/$id': typeof AuthenticatedAdminTraineeIdRoute
   '/api/public/hooks/dispatch-lead-emails': typeof ApiPublicHooksDispatchLeadEmailsRoute
+  '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
   '/_authenticated/admin/by-day/': typeof AuthenticatedAdminByDayIndexRoute
 }
 export interface FileRouteTypes {
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/admin/by-day/$day'
     | '/admin/trainee/$id'
     | '/api/public/hooks/dispatch-lead-emails'
+    | '/lovable/email/queue/process'
     | '/admin/by-day/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/admin/by-day/$day'
     | '/admin/trainee/$id'
     | '/api/public/hooks/dispatch-lead-emails'
+    | '/lovable/email/queue/process'
     | '/admin/by-day'
   id:
     | '__root__'
@@ -239,6 +251,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/by-day/$day'
     | '/_authenticated/admin/trainee/$id'
     | '/api/public/hooks/dispatch-lead-emails'
+    | '/lovable/email/queue/process'
     | '/_authenticated/admin/by-day/'
   fileRoutesById: FileRoutesById
 }
@@ -248,6 +261,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PendingRoute: typeof PendingRoute
   ApiPublicHooksDispatchLeadEmailsRoute: typeof ApiPublicHooksDispatchLeadEmailsRoute
+  LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -357,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminByDayIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/lovable/email/queue/process': {
+      id: '/lovable/email/queue/process'
+      path: '/lovable/email/queue/process'
+      fullPath: '/lovable/email/queue/process'
+      preLoaderRoute: typeof LovableEmailQueueProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/dispatch-lead-emails': {
       id: '/api/public/hooks/dispatch-lead-emails'
       path: '/api/public/hooks/dispatch-lead-emails'
@@ -431,17 +452,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PendingRoute: PendingRoute,
   ApiPublicHooksDispatchLeadEmailsRoute: ApiPublicHooksDispatchLeadEmailsRoute,
+  LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
