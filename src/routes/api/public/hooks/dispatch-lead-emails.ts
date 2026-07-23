@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { composeLeadEmail, sendGmail } from "@/lib/leads.server";
+import { composeLeadEmail, enqueueLeadEmail } from "@/lib/leads.server";
 
 export const Route = createFileRoute("/api/public/hooks/dispatch-lead-emails")({
   server: {
@@ -66,12 +66,14 @@ export const Route = createFileRoute("/api/public/hooks/dispatch-lead-emails")({
               },
             });
 
-            const { messageId } = await sendGmail({
+            const { messageId } = await enqueueLeadEmail({
               to: trainee.email,
               subject,
-              htmlBody: html,
-              textBody: text,
+              html,
+              text,
+              idempotencyKey: `lead-assign-${a.id}`,
             });
+
 
             await supabaseAdmin
               .from("lead_assignments")
