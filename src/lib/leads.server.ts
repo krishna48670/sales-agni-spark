@@ -1,4 +1,62 @@
-// Server-only helpers for lead distribution: Gmail send + Google Sheets parsing.
+// Server-only helpers for lead distribution: email send + Google Sheets parsing.
+
+import { createClient } from "@supabase/supabase-js";
+
+const LEAD_FROM = "sales-agni-spark <noreply@notify.sap.jiteshmanwani.com>";
+const LEAD_SENDER_DOMAIN = "notify.sap.jiteshmanwani.com";
+
+export async function enqueueLeadEmail(opts: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  idempotencyKey: string;
+}): Promise<{ messageId: string }> {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) {
+    throw new Error("Supabase env not configured for lead email enqueue");
+  }
+  const supabase = createClient(supabaseUrl, serviceKey);
+  const messageId = opts.idempotencyKey;
+
+  await supabase.from("email_send_log").insert({
+    message_id: messageId,
+    template_name: "lead-assignment",
+    recipient_email: opts.to,
+    status: "pending",
+  });
+
+  const { error } = await supabase.rpc("enqueue_email", {
+    queue_name: "transactional_emails",
+    payload: {
+      message_id: messageId,
+      to: opts.to,
+      from: LEAD_FROM,
+      sender_domain: LEAD_SENDER_DOMAIN,
+      subject: opts.subject,
+      html: opts.html,
+      text: opts.text,
+      purpose: "transactional",
+      label: "lead-assignment",
+      queued_at: new Date().toISOString(),
+    },
+  });
+
+  if (error) {
+    await supabase.from("email_send_log").insert({
+      message_id: messageId,
+      template_name: "lead-assignment",
+      recipient_email: opts.to,
+      status: "failed",
+      error_message: error.message,
+    });
+    throw new Error(`Enqueue lead email failed: ${error.message}`);
+  }
+
+  return { messageId };
+}
+
 
 const GMAIL_GATEWAY = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
 const SHEETS_GATEWAY = "https://connector-gateway.lovable.dev/google_sheets/v4";

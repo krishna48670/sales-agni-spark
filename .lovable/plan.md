@@ -1,32 +1,25 @@
-## Day 12 / 13 / 14 — one question at a time (objection handling)
+# Send lead emails via Lovable Emails
 
-Applies to the three objection quizzes: `objection_sip` (Day 12), `objection_lgs` (Day 13), `objection_ppm` (Day 14). All other days (KB, focused, roles, etc.) keep the current all-at-once flow untouched.
+Right now `src/routes/api/public/hooks/dispatch-lead-emails.ts` sends each assigned lead through the Google Mail connector (`sendGmail`) using the user's Gmail account. Switch it over to the project's Lovable Email infrastructure so leads go out from `noreply@notify.sap.jiteshmanwani.com` (same sender/domain already used by the auth emails) and get retries, suppression checks, and logging for free.
 
-### UX
-- Show only **one objection at a time** in `QuizRunner` (no MCQ options — free-text only, which is already the case for objection kinds).
-- Trainee types the answer → clicks **"Submit answer"** → answer is graded immediately and score + coaching feedback appears in place for that single question.
-- After they read the feedback, a **"Next objection"** button reveals question 2 of 10. Previous questions stay visible above (locked, with their score) so they can scroll back.
-- After Q10 is submitted, the runner calls a **finalize** step that computes the overall average from the per-question scores already stored on the attempt and shows the final score card (same "Score X/100" card that exists today, plus the two-sentence AI summary).
-- Admin view is unchanged — admin still sees only the final `ai_score` on the attempt, which is what they cared about.
+## Changes
 
-### Server (`src/lib/sap.functions.ts`)
-- New `gradeObjectionOne` server fn: `{ attempt_id, question_id, answer }` → validates the attempt belongs to the user and is `in_progress` and is one of the three objection kinds, calls `gradeObjectionRubric` with a single-item array, appends the result to `attempt.ai_feedback` (array), stores the answer inside `attempt.answers` (jsonb), and returns `{ score, feedback }`.
-- New `finalizeObjectionAttempt` server fn: `{ attempt_id }` → asserts all 10 questions have per-answer entries, computes `overallScore = round(avg(scores))`, generates a short summary (either from stored coaching lines concatenated, or a lightweight AI summarize call), writes `status = 'graded'`, `ai_score`, `ai_summary`, and returns the final payload matching what `submitQuiz` returns today.
-- `submitQuiz` stays as-is for the other quiz kinds. No DB migration needed — reuses existing `quiz_attempts` jsonb columns (`ai_feedback`, `answers`).
+1. **`src/lib/leads.server.ts`**
+   - Keep `composeLeadEmail`, `extractSheetId`, `fetchGoogleSheetRows`, `normalizeLeadRow` (Sheets/CSV still need Gmail-connector-independent parsing — Sheets stays as-is).
+   - Add a new helper `enqueueLeadEmail({ to, subject, html, text, idempotencyKey })` that:
+     - Creates a Supabase admin client (URL + `SUPABASE_SERVICE_ROLE_KEY`).
+     - Inserts a `pending` row in `email_send_log` with `template_name: 'lead-assignment'`, `recipient_email`, and `message_id` (use the provided idempotency key so retries dedupe).
+     - Calls `supabase.rpc('enqueue_email', { queue_name: 'transactional_emails', payload: { message_id, to, from: 'sales-agni-spark <noreply@notify.sap.jiteshmanwani.com>', sender_domain: 'notify.sap.jiteshmanwani.com', subject, html, text, purpose: 'transactional', label: 'lead-assignment', queued_at } })`.
+     - Returns `{ messageId }`; throws on enqueue error.
+   - `sendGmail` stays exported (nothing else uses it today, but leave it to avoid unrelated churn).
 
-### Client (`src/components/sap/QuizRunner.tsx`)
-- Detect sequential mode when `kind` starts with `objection_`.
-- Track `currentIndex`, `perAnswerResults` (populated from server responses), `finalizing`.
-- Buttons per state: **Submit answer** (grades one), **Next objection** (index++), **Finish & see total** (after last question → calls `finalizeObjectionAttempt`).
-- Focus guard behaviour unchanged for these days (still on).
-
-## Day 10 — remove focus / tab-switch restriction
-
-The `disableFocusGuard` flag is already passed for Day 10, so the blur listener is off. What's still misleading is the on-screen rules card telling them "no tab switching, sit straight, this is your test".
-
-- Extend `QuizRulesCard` (`src/components/sap/QuizRules.tsx`) to accept a `mode: "strict" | "open"` prop (default `strict` = today's copy).
-- On Day 10, render `QuizRunner` with a new `rulesMode="open"` prop that swaps the card for a short note: *"For this exercise you're expected to use ChatGPT / a custom GPT — open a new tab, pull the answers, and paste them here. No focus tracking on this quiz."*
-- Also update the Day 10 markdown reminder line ("no tab switching, no internet, no AI assistance") if it appears in the Day 10 body — via a small data migration updating `days.body_md` for `day_number = 10`.
+2. **`src/routes/api/public/hooks/dispatch-lead-emails.ts`**
+   - Replace the `sendGmail(...)` call with `enqueueLeadEmail(...)`, passing `idempotencyKey: `lead-assign-${a.id}``.
+   - On success, mark the assignment `status: 'sent'`, `sent_at: now`, and store the returned message id in `gmail_message_id` (keeps existing column; no schema change).
+   - Error handling stays the same (mark `failed` with truncated error). Because the queue processor handles retries/suppression asynchronously, "sent" here means "queued for send" — acceptable and matches how the auth webhook works.
 
 ## Out of scope
-- No changes to grading rubric weights, quiz bank content, admin dashboards, deadline system, or any non-objection quiz.
+
+- No changes to scheduling, caps, or which trainees receive leads.
+- No schema migration or rename of `gmail_message_id`.
+- Google Sheets ingestion still uses the Sheets connector — unrelated to email delivery.
